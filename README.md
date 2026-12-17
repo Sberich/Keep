@@ -1,4 +1,4 @@
-# Keep — Save it. Keep it. Find it.
+# Keep
 
 Personal Visual Bookmark & Second Brain Web App สำหรับเก็บลิงก์ รูปภาพ วิดีโอ ไฟล์ โน้ต และ Checklist แทนการส่งเก็บไว้ในแชทตัวเอง
 

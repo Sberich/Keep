@@ -1,13 +1,13 @@
 -- Seed initial sample boards & items for Keep
 
 INSERT OR IGNORE INTO boards (id, title, icon, color, cover_url, status, pinned, created_at, updated_at) VALUES
-('b-gamedev', 'Game Dev Ideas', 'gamepad', '#7C3AED', 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80', 'active', 1, '2026-12-10T08:00:00Z', '2026-12-17T14:30:00Z'),
-('b-travel', 'Travel Bucket List', 'plane', '#0EA5E9', NULL, 'active', 0, '2026-12-08T09:00:00Z', '2026-12-16T10:00:00Z'),
-('b-study', 'Study & Learn', 'graduation-cap', '#6366F1', 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=80', 'active', 0, '2026-12-06T11:00:00Z', '2026-12-16T15:00:00Z'),
+('b-gamedev', 'Game Dev Ideas', 'gamepad', '#4A6B41', 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80', 'active', 1, '2026-12-10T08:00:00Z', '2026-12-17T14:30:00Z'),
+('b-travel', 'Travel Bucket List', 'plane', '#3B82A6', NULL, 'active', 0, '2026-12-08T09:00:00Z', '2026-12-16T10:00:00Z'),
+('b-study', 'Study & Learn', 'graduation-cap', '#6B8E5E', 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=80', 'active', 0, '2026-12-06T11:00:00Z', '2026-12-16T15:00:00Z'),
 ('b-work', 'Work Project', 'briefcase', '#D97706', 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80', 'active', 0, '2026-12-05T07:30:00Z', '2026-12-14T16:00:00Z'),
 ('b-ideas', 'Ideas & Inspiration', 'lightbulb', '#F59E0B', NULL, 'active', 0, '2026-12-04T12:00:00Z', '2026-12-14T11:00:00Z'),
-('b-media', 'Media Collection', 'film', '#8B5CF6', NULL, 'active', 0, '2026-12-02T14:00:00Z', '2026-12-13T09:00:00Z'),
-('b-personal', 'Personal Life', 'heart', '#EC4899', 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=900&q=80', 'active', 0, '2026-12-01T06:00:00Z', '2026-12-13T18:00:00Z');
+('b-media', 'Media Collection', 'film', '#C44569', NULL, 'active', 0, '2026-12-02T14:00:00Z', '2026-12-13T09:00:00Z'),
+('b-personal', 'Personal Life', 'heart', '#D65378', 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=900&q=80', 'active', 0, '2026-12-01T06:00:00Z', '2026-12-13T18:00:00Z');
 
 INSERT OR IGNORE INTO items (id, board_id, type, title, url, content, thumb_url, duration, size_bytes, done, position, created_at, updated_at) VALUES
 ('i-gd-1', 'b-gamedev', 'task', 'Prototype scene', NULL, NULL, NULL, NULL, 128, 1, 0, '2026-12-10T08:10:00Z', '2026-12-17T14:00:00Z'),

@@ -17,7 +17,7 @@ type ResultEntry =
   | { kind: 'item'; item: Item; boardTitle: string };
 
 function ItemIcon({ type }: { type: ItemType }) {
-  const cls = 'h-4 w-4 text-[#7C3AED]';
+  const cls = 'h-4 w-4 text-[#4A6B41]';
   switch (type) {
     case 'image':
       return <Image className={cls} />;
@@ -103,10 +103,10 @@ export function CommandPalette({
         role="dialog"
         aria-modal="true"
         aria-label="ค้นหาด่วน"
-        className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border border-[#E5E0F5] bg-white shadow-2xl"
+        className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border border-[#DDE4D4] bg-white shadow-2xl"
       >
-        <div className="flex items-center gap-3 border-b border-[#EFEBF9] px-4 py-3.5">
-          <Search className="h-5 w-5 text-[#7C3AED]" />
+        <div className="flex items-center gap-3 border-b border-[#EFF3E9] px-4 py-3.5">
+          <Search className="h-5 w-5 text-[#4A6B41]" />
           <input
             type="text"
             autoFocus
@@ -157,7 +157,7 @@ export function CommandPalette({
                         onMouseEnter={() => setActiveIdx(idx)}
                         onClick={() => pick(entry)}
                         className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition ${
-                          selected ? 'bg-[#EDE9FE] text-[#5B21B6]' : 'text-[#1E1B2E] hover:bg-[#F8F7FC]'
+                          selected ? 'bg-[#EAF1E4] text-[#2D4527]' : 'text-[#1D261C] hover:bg-[#FAFBF7]'
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-3">
@@ -192,7 +192,7 @@ export function CommandPalette({
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F5F3FF]">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4F7F0]">
                           <ItemIcon type={entry.item.type} />
                         </span>
                         <span className="min-w-0">
@@ -213,7 +213,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#EFEBF9] bg-[#FAF9FE] px-4 py-2 text-[11px] text-[#7C7594]">
+        <div className="flex items-center justify-between border-t border-[#EFF3E9] bg-[#FAFBF7] px-4 py-2 text-[11px] text-[#6E7C6B]">
           <span>↑↓ เลือก · Enter เปิดบอร์ด</span>
           <span>Esc ปิด</span>
         </div>

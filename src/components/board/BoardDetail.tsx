@@ -36,7 +36,7 @@ function TypeBadge({ type }: { type: ItemType }) {
   };
   const { icon: Icon, label } = map[type];
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-[#F5F3FF] px-2 py-0.5 text-[11px] font-medium text-[#5B21B6]">
+    <span className="inline-flex items-center gap-1 rounded-md bg-[#EAF1E4] px-2 py-0.5 text-[11px] font-medium text-[#2D4527]">
       <Icon className="h-3 w-3" />
       {label}
     </span>
@@ -76,7 +76,7 @@ export function BoardDetail({
         aria-label={board.title}
         className="relative z-10 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-[#EBE7F8] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#E4E8DC] px-6 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <span
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
@@ -85,8 +85,8 @@ export function BoardDetail({
               <BoardIcon name={board.icon} className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <h2 className="truncate text-lg font-bold text-[#1E1B2E]">{board.title}</h2>
-              <p className="tabular-nums text-xs text-[#7C7594]">
+              <h2 className="truncate text-lg font-bold text-[#1D261C]">{board.title}</h2>
+              <p className="tabular-nums text-xs text-[#6E7C6B]">
                 {items.length} items · Updated {timeAgo(board.updatedAt)}
               </p>
             </div>
@@ -95,25 +95,25 @@ export function BoardDetail({
             type="button"
             onClick={onClose}
             aria-label="ปิดรายละเอียดบอร์ด"
-            className="rounded-xl p-2 text-[#6E6787] hover:bg-[#F5F3FF] hover:text-[#1E1B2E]"
+            className="rounded-xl p-2 text-[#5D6B5A] hover:bg-[#F4F7F0] hover:text-[#1D261C]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleAdd} className="border-b border-[#F2EFFB] bg-[#FAF9FE] px-6 py-3.5">
+        <form onSubmit={handleAdd} className="border-b border-[#EFF3E9] bg-[#FAFBF7] px-6 py-3.5">
           <div className="flex gap-2">
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="วางลิงก์, พิมพ์โน้ต หรือ [ ] เพิ่มงานใหม่..."
-              className="flex-1 rounded-xl border border-[#E5E0F5] bg-white px-3.5 py-2 text-sm text-[#1E1B2E] placeholder-[#8B83A6] focus:border-[#7C3AED] focus:ring-2 focus:ring-[#EDE9FE] focus:outline-none"
+              className="flex-1 rounded-xl border border-[#DDE4D4] bg-white px-3.5 py-2 text-sm text-[#1D261C] placeholder-[#7B8877] focus:border-[#4A6B41] focus:ring-2 focus:ring-[#EAF1E4] focus:outline-none"
             />
             <button
               type="submit"
               disabled={saving || !input.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#7C3AED] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6D28D9] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#4A6B41] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#3B5733] disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
               <span>เพิ่ม</span>
@@ -123,9 +123,9 @@ export function BoardDetail({
 
         <div className="flex-1 space-y-3 overflow-y-auto px-6 py-5">
           {items.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#DDD6FE] bg-[#FAF9FE] p-10 text-center">
-              <p className="text-sm font-medium text-[#524B6B]">ยังไม่มีรายการในบอร์ดนี้</p>
-              <p className="mt-1 text-xs text-[#8B83A6]">
+            <div className="rounded-2xl border border-dashed border-[#D4E2C8] bg-[#FAFBF7] p-10 text-center">
+              <p className="text-sm font-medium text-[#4F5D4D]">ยังไม่มีรายการในบอร์ดนี้</p>
+              <p className="mt-1 text-xs text-[#7B8877]">
                 พิมพ์โน้ต วางลิงก์ หรือขึ้นต้นด้วย [ ] เพื่อสร้าง Checklist ได้เลย
               </p>
             </div>
@@ -135,17 +135,18 @@ export function BoardDetail({
               return (
                 <div
                   key={item.id}
-                  className="group flex items-start gap-3 rounded-2xl border border-[#EBE7F8] bg-white p-3.5 transition hover:border-[#D7CEF7]"
+                  className="group flex items-start gap-3 rounded-2xl border border-[#E4E8DC] bg-white p-3.5 transition hover:border-[#C9D6BE]"
                 >
                   {item.type === 'task' ? (
                     <button
                       type="button"
                       onClick={() => onToggleTask(item.id)}
                       aria-pressed={item.done}
+                      aria-label={`ติ๊กงาน ${item.title}`}
                       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                         item.done
-                          ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
-                          : 'border-[#CFC7E8] bg-white hover:border-[#7C3AED]'
+                          ? 'border-[#C44569] bg-[#C44569] text-white'
+                          : 'border-[#C7D3BE] bg-white hover:border-[#C44569]'
                       }`}
                     >
                       {item.done && <Check className="h-3 w-3" strokeWidth={3} />}
@@ -186,7 +187,7 @@ export function BoardDetail({
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#7C3AED] hover:underline"
+                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#4A6B41] hover:underline"
                       >
                         <ExternalLink className="h-3 w-3" />
                         <span className="max-w-[300px] truncate">{href}</span>

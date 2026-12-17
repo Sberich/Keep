@@ -154,7 +154,7 @@ export function validateBoardInput(
 
   const icon = isValidIcon(raw.icon) ? raw.icon : 'bookmark';
   const color =
-    typeof raw.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.color) ? raw.color : '#7C3AED';
+    typeof raw.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.color) ? raw.color : '#4A6B41';
   const status = raw.status && VALID_STATUSES.has(raw.status) ? raw.status : 'active';
   const coverUrl = sanitizeImageUrl(raw.coverUrl);
 

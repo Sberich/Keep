@@ -68,7 +68,7 @@ export function BoardCard({
   return (
     <article
       onClick={() => !editing && onOpen(board.id)}
-      className="group relative mb-5 break-inside-avoid cursor-pointer rounded-2xl border border-[#EBE7F8] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(76,29,149,0.06)] transition duration-200 hover:-translate-y-0.5 hover:border-[#D7CEF7] hover:shadow-[0_14px_28px_-12px_rgba(76,29,149,0.16)]"
+      className="group relative mb-5 break-inside-avoid cursor-pointer rounded-2xl border border-[#E4E8DC] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(45,69,39,0.06)] transition duration-200 hover:-translate-y-0.5 hover:border-[#C9D6BE] hover:shadow-[0_14px_28px_-12px_rgba(45,69,39,0.16)]"
     >
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -97,14 +97,14 @@ export function BoardCard({
                     setEditing(false);
                   }
                 }}
-                className="w-full rounded-lg border border-[#7C3AED] bg-white px-2 py-0.5 text-sm font-semibold text-[#1E1B2E] focus:outline-none"
+                className="w-full rounded-lg border border-[#4A6B41] bg-white px-2 py-0.5 text-sm font-semibold text-[#1D261C] focus:outline-none"
               />
             ) : (
-              <h2 className="truncate text-[15px] font-bold tracking-[-0.015em] text-[#1E1B2E]">
+              <h2 className="truncate text-[15px] font-bold tracking-[-0.015em] text-[#1D261C]">
                 {board.title}
               </h2>
             )}
-            <p className="tabular-nums mt-0.5 text-[11px] font-medium text-[#8B83A6]">
+            <p className="tabular-nums mt-0.5 text-[11px] font-medium text-[#7B8877]">
               {items.length} {items.length === 1 ? 'item' : 'items'} · Updated{' '}
               {timeAgo(board.updatedAt)}
             </p>
@@ -116,13 +116,13 @@ export function BoardCard({
             type="button"
             aria-label={`ตัวเลือกบอร์ด ${board.title}`}
             onClick={() => setMenuOpen((v) => !v)}
-            className="rounded-lg p-1.5 text-[#8B83A6] transition hover:bg-[#F5F3FF] hover:text-[#1E1B2E]"
+            className="rounded-lg p-1.5 text-[#7B8877] transition hover:bg-[#F4F7F0] hover:text-[#1D261C]"
           >
             <MoreHorizontal className="h-4 w-4" />
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-[#EBE7F8] bg-white p-1.5 shadow-xl">
+            <div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-[#E4E8DC] bg-white p-1.5 shadow-xl">
               <button
                 type="button"
                 onClick={() => {
@@ -130,9 +130,9 @@ export function BoardCard({
                   setDraftTitle(board.title);
                   setEditing(true);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#322C4A] hover:bg-[#F5F3FF]"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#2A3528] hover:bg-[#F4F7F0]"
               >
-                <Pencil className="h-3.5 w-3.5 text-[#7C7594]" />
+                <Pencil className="h-3.5 w-3.5 text-[#6E7C6B]" />
                 <span>เปลี่ยนชื่อ</span>
               </button>
 
@@ -144,9 +144,9 @@ export function BoardCard({
                       setMenuOpen(false);
                       onPin(board.id, !board.pinned);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#322C4A] hover:bg-[#F5F3FF]"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#2A3528] hover:bg-[#F4F7F0]"
                   >
-                    <Pin className="h-3.5 w-3.5 text-[#7C7594]" />
+                    <Pin className="h-3.5 w-3.5 text-[#6E7C6B]" />
                     <span>{board.pinned ? 'เลิกปักหมุด' : 'ปักหมุดไว้บนสุด'}</span>
                   </button>
                   <button
@@ -155,9 +155,9 @@ export function BoardCard({
                       setMenuOpen(false);
                       onStatusChange(board.id, 'archived');
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#322C4A] hover:bg-[#F5F3FF]"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#2A3528] hover:bg-[#F4F7F0]"
                   >
-                    <Archive className="h-3.5 w-3.5 text-[#7C7594]" />
+                    <Archive className="h-3.5 w-3.5 text-[#6E7C6B]" />
                     <span>เก็บเข้า Archive</span>
                   </button>
                   <button
@@ -166,7 +166,7 @@ export function BoardCard({
                       setMenuOpen(false);
                       onStatusChange(board.id, 'trashed');
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#C44569] hover:bg-[#FCEBF0]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>ย้ายไปถังขยะ</span>
@@ -182,9 +182,9 @@ export function BoardCard({
                       setMenuOpen(false);
                       onStatusChange(board.id, 'active');
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#322C4A] hover:bg-[#F5F3FF]"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#2A3528] hover:bg-[#F4F7F0]"
                   >
-                    <RotateCcw className="h-3.5 w-3.5 text-[#7C7594]" />
+                    <RotateCcw className="h-3.5 w-3.5 text-[#6E7C6B]" />
                     <span>กู้คืนบอร์ด</span>
                   </button>
                   <button
@@ -193,7 +193,7 @@ export function BoardCard({
                       setMenuOpen(false);
                       onDeleteForever(board.id);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#C44569] hover:bg-[#FCEBF0]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>ลบถาวร</span>
@@ -210,15 +210,15 @@ export function BoardCard({
       <Checklist items={items} onToggleTask={onToggleTask} />
 
       {noteSnippet && (
-        <p className="mt-3 line-clamp-2 rounded-xl bg-[#FAF9FE] px-3 py-2 text-xs leading-relaxed text-[#524B6B]">
+        <p className="mt-3 line-clamp-2 rounded-xl bg-[#FAFBF7] px-3 py-2 text-xs leading-relaxed text-[#4F5D4D]">
           {noteSnippet.content || noteSnippet.title}
         </p>
       )}
 
       {board.pinned && (
-        <div className="mt-3 flex items-center justify-end border-t border-[#F4F1FC] pt-2.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7C3AED]">
-            <Pin className="h-3 w-3 fill-[#7C3AED]" />
+        <div className="mt-3 flex items-center justify-end border-t border-[#EFF3E9] pt-2.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#C44569]">
+            <Pin className="h-3 w-3 fill-[#C44569]" />
             Pinned
           </span>
         </div>

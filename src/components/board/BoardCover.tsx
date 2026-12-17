@@ -36,14 +36,14 @@ export function BoardCover({ board, items }: BoardCoverProps) {
               )}
             </div>
           )}
-          <div className="flex h-28 flex-col items-center justify-center rounded-xl border border-[#EBE7F8] bg-[#FAF9FE] p-3 text-center">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#7C3AED]">
+          <div className="flex h-28 flex-col items-center justify-center rounded-xl border border-[#E4E8DC] bg-[#FAFBF7] p-3 text-center">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF1E4] text-[#4A6B41]">
               <FileArchive className="h-5 w-5" strokeWidth={1.9} />
             </span>
-            <span className="mt-2 w-full truncate text-xs font-semibold text-[#1E1B2E]">
+            <span className="mt-2 w-full truncate text-xs font-semibold text-[#1D261C]">
               {file.title}
             </span>
-            <span className="tabular-nums mt-0.5 text-[11px] text-[#7C7594]">
+            <span className="tabular-nums mt-0.5 text-[11px] text-[#6E7C6B]">
               {formatBytes(file.sizeBytes ?? 0)}
             </span>
           </div>
@@ -119,7 +119,7 @@ export function BoardCover({ board, items }: BoardCoverProps) {
             </span>
           )}
         </div>
-        <div className="mt-2.5 truncate text-sm font-semibold text-[#1E1B2E]">{video.title}</div>
+        <div className="mt-2.5 truncate text-sm font-semibold text-[#1D261C]">{video.title}</div>
       </div>
     );
   }

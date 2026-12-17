@@ -112,23 +112,23 @@ export function SaveDialog({
         role="dialog"
         aria-modal="true"
         aria-label="บันทึกข้อมูลด่วน"
-        className="relative z-10 w-full max-w-lg rounded-3xl border border-[#EBE7F8] bg-white p-6 shadow-2xl"
+        className="relative z-10 w-full max-w-lg rounded-3xl border border-[#E4E8DC] bg-white p-6 shadow-2xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-[#1E1B2E]">Universal Save</h2>
+          <h2 className="text-lg font-bold text-[#1D261C]">Universal Save</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="ปิด"
-            className="rounded-xl p-1.5 text-[#8B83A6] hover:bg-[#F5F3FF] hover:text-[#1E1B2E]"
+            className="rounded-xl p-1.5 text-[#7B8877] hover:bg-[#F4F7F0] hover:text-[#1D261C]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <p className="mt-1 text-xs text-[#7C7594]">
+        <p className="mt-1 text-xs text-[#6E7C6B]">
           วางลิงก์เว็บ, YouTube, โน้ต, หรือขึ้นต้นด้วย{' '}
-          <code className="rounded bg-[#F5F3FF] px-1 text-[#5B21B6]">[ ]</code> เพื่อสร้าง Task
+          <code className="rounded bg-[#EAF1E4] px-1 text-[#2D4527]">[ ]</code> เพื่อสร้าง Task
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
@@ -138,19 +138,19 @@ export function SaveDialog({
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
             placeholder="https://... หรือจดไอเดียที่นึกออกตอนนี้"
-            className="w-full resize-none rounded-2xl border border-[#E5E0F5] bg-[#FAF9FE] p-3.5 text-sm text-[#1E1B2E] placeholder-[#8B83A6] focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#EDE9FE] focus:outline-none"
+            className="w-full resize-none rounded-2xl border border-[#DDE4D4] bg-[#FAFBF7] p-3.5 text-sm text-[#1D261C] placeholder-[#7B8877] focus:border-[#4A6B41] focus:bg-white focus:ring-2 focus:ring-[#EAF1E4] focus:outline-none"
           />
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <label htmlFor="save-board" className="text-xs font-semibold text-[#524B6B]">
+              <label htmlFor="save-board" className="text-xs font-semibold text-[#4F5D4D]">
                 บอร์ด:
               </label>
               <select
                 id="save-board"
                 value={boardId}
                 onChange={(e) => setBoardId(e.target.value)}
-                className="rounded-xl border border-[#E5E0F5] bg-white px-3 py-1.5 text-xs font-medium text-[#1E1B2E] focus:border-[#7C3AED] focus:outline-none"
+                className="rounded-xl border border-[#DDE4D4] bg-white px-3 py-1.5 text-xs font-medium text-[#1D261C] focus:border-[#4A6B41] focus:outline-none"
               >
                 {activeBoards.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -170,16 +170,16 @@ export function SaveDialog({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E0F5] bg-white px-3 py-2 text-xs font-semibold text-[#524B6B] hover:border-[#C4B5FD] hover:bg-[#FAF9FE]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE4D4] bg-white px-3 py-2 text-xs font-semibold text-[#4F5D4D] hover:border-[#B6CCA5] hover:bg-[#FAFBF7]"
               >
-                <ImagePlus className="h-4 w-4 text-[#7C3AED]" />
+                <ImagePlus className="h-4 w-4 text-[#C44569]" />
                 <span>แนบรูป / ไฟล์</span>
               </button>
 
               <button
                 type="submit"
                 disabled={saving || !raw.trim() || activeBoards.length === 0}
-                className="rounded-xl bg-[#7C3AED] px-5 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(124,58,237,0.45)] transition hover:bg-[#6D28D9] disabled:opacity-50"
+                className="rounded-xl bg-[#4A6B41] px-5 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(74,107,65,0.45)] transition hover:bg-[#3B5733] disabled:opacity-50"
               >
                 {saving ? 'กำลังบันทึก...' : 'บันทึก'}
               </button>

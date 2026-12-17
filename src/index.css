@@ -1,13 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #F5F3FF;
-  --color-brand-100: #EDE9FE;
-  --color-brand-200: #DDD6FE;
-  --color-brand-500: #8B5CF6;
-  --color-brand-600: #7C3AED;
-  --color-brand-700: #6D28D9;
-  --color-brand-800: #5B21B6;
+  --color-matcha-50: #F4F7F0;
+  --color-matcha-100: #EAF1E4;
+  --color-matcha-200: #D4E2C8;
+  --color-matcha-500: #5D8252;
+  --color-matcha-600: #4A6B41;
+  --color-matcha-700: #3B5733;
+  --color-matcha-800: #2D4527;
+  --color-berry-50: #FDF3F6;
+  --color-berry-100: #FCEBF0;
+  --color-berry-200: #F3C5D3;
+  --color-berry-500: #D65378;
+  --color-berry-600: #C44569;
+  --color-berry-700: #A33353;
   --font-sans: "Inter", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
 }
 
@@ -18,16 +24,16 @@
   }
 
   body {
-    caret-color: #7C3AED;
+    caret-color: #4A6B41;
   }
 
   ::selection {
-    background-color: #EDE9FE;
-    color: #5B21B6;
+    background-color: #FCEBF0;
+    color: #9E2B4E;
   }
 
   :focus-visible {
-    outline: 2px solid #7C3AED;
+    outline: 2px solid #4A6B41;
     outline-offset: 2px;
   }
 
@@ -39,11 +45,11 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #DDD6FE;
+    background: #D4E2C8;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #C4B5FD;
+    background: #B6CCA5;
   }
 }
 

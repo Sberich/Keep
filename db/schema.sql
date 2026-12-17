@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS boards (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
   icon TEXT NOT NULL DEFAULT 'bookmark',
-  color TEXT NOT NULL DEFAULT '#7C3AED',
+  color TEXT NOT NULL DEFAULT '#4A6B41',
   cover_url TEXT,
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'archived', 'trashed')),
   pinned INTEGER NOT NULL DEFAULT 0,

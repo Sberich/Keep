@@ -18,13 +18,13 @@ export function Checklist({ items, maxVisible = 4, onToggleTask }: ChecklistProp
   return (
     <div className="mt-3.5">
       <div className="flex items-center gap-2.5">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#EDE9FE]">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#EAF1E4]">
           <div
-            className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
+            className="h-full rounded-full bg-[#4A6B41] transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
         </div>
-        <span className="tabular-nums text-xs font-semibold text-[#524B6B]">{progress}%</span>
+        <span className="tabular-nums text-xs font-semibold text-[#4F5D4D]">{progress}%</span>
       </div>
 
       <ul className="mt-3 space-y-2">
@@ -42,15 +42,15 @@ export function Checklist({ items, maxVisible = 4, onToggleTask }: ChecklistProp
               <span
                 className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition ${
                   task.done
-                    ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
-                    : 'border-[#CFC7E8] bg-white group-hover/item:border-[#7C3AED]'
+                    ? 'border-[#C44569] bg-[#C44569] text-white'
+                    : 'border-[#C7D3BE] bg-white group-hover/item:border-[#C44569]'
                 }`}
               >
                 {task.done && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
               </span>
               <span
                 className={`truncate ${
-                  task.done ? 'text-[#8B83A6] line-through' : 'text-[#322C4A]'
+                  task.done ? 'text-[#7B8877] line-through' : 'text-[#2A3528]'
                 }`}
               >
                 {task.title}
@@ -60,7 +60,7 @@ export function Checklist({ items, maxVisible = 4, onToggleTask }: ChecklistProp
         ))}
       </ul>
       {tasks.length > maxVisible && (
-        <div className="mt-2 text-[11px] font-medium text-[#7C7594]">
+        <div className="mt-2 text-[11px] font-medium text-[#6E7C6B]">
           +{tasks.length - maxVisible} more tasks
         </div>
       )}
