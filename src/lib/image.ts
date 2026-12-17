@@ -1,28 +1,43 @@
-const MAX_SIDE = 1280;
 const TARGET_MAX_BYTES = 300_000;
+const HARD_MAX_BYTES = 380_000;
+const MAX_SIDES = [1280, 960, 720];
+const QUALITIES = [0.82, 0.68, 0.54, 0.42];
 
 export async function compressImage(file: File): Promise<{ dataUrl: string; size: number }> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
+  try {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
 
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas unavailable');
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
+    let best: { dataUrl: string; size: number } | null = null;
 
-  for (const quality of [0.82, 0.68, 0.54, 0.42]) {
-    const dataUrl = canvas.toDataURL('image/webp', quality);
-    const bytes = Math.round((dataUrl.length * 3) / 4);
-    if (bytes <= TARGET_MAX_BYTES || quality === 0.42) {
-      return { dataUrl, size: bytes };
+    for (const maxSide of MAX_SIDES) {
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      for (const mime of ['image/webp', 'image/jpeg'] as const) {
+        for (const quality of QUALITIES) {
+          const dataUrl = canvas.toDataURL(mime, quality);
+          const size = Math.round((dataUrl.length * 3) / 4);
+          if (!best || size < best.size) {
+            best = { dataUrl, size };
+          }
+          if (size <= TARGET_MAX_BYTES) {
+            return { dataUrl, size };
+          }
+        }
+      }
     }
-  }
 
-  const fallback = canvas.toDataURL('image/jpeg', 0.6);
-  return { dataUrl: fallback, size: Math.round((fallback.length * 3) / 4) };
+    if (best && best.size <= HARD_MAX_BYTES) {
+      return best;
+    }
+    throw new Error('รูปภาพมีขนาดใหญ่เกินไปหลังบีบอัด กรุณาวางลิงก์รูปแทน');
+  } finally {
+    bitmap.close();
+  }
 }

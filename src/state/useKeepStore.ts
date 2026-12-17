@@ -43,11 +43,15 @@ function writeCache(boards: Board[], items: Item[]): void {
   }
 }
 
+function tempId(): string {
+  return `temp-${crypto.randomUUID()}`;
+}
+
 export function useKeepStore(repo: Repository) {
-  const cached = readCache();
-  const [boards, setBoards] = useState<Board[]>(cached?.boards ?? []);
-  const [items, setItems] = useState<Item[]>(cached?.items ?? []);
-  const [status, setStatus] = useState<StoreStatus>(cached ? 'ready' : 'loading');
+  const [initialCache] = useState<BootstrapPayload | null>(() => readCache());
+  const [boards, setBoards] = useState<Board[]>(() => initialCache?.boards ?? []);
+  const [items, setItems] = useState<Item[]>(() => initialCache?.items ?? []);
+  const [status, setStatus] = useState<StoreStatus>(() => (initialCache ? 'ready' : 'loading'));
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
@@ -55,6 +59,10 @@ export function useKeepStore(repo: Repository) {
   const itemsRef = useRef(items);
   boardsRef.current = boards;
   itemsRef.current = items;
+
+  useEffect(() => {
+    return () => window.clearTimeout(toastTimer.current);
+  }, []);
 
   const notify = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {
     window.clearTimeout(toastTimer.current);
@@ -104,20 +112,24 @@ export function useKeepStore(repo: Repository) {
   );
 
   const logout = useCallback(async () => {
-    await repo.logout();
-    localStorage.removeItem(CACHE_KEY);
-    setBoards([]);
-    setItems([]);
-    setStatus('unauth');
+    try {
+      await repo.logout();
+    } catch {
+      // Clear local session state even if network request fails
+    } finally {
+      localStorage.removeItem(CACHE_KEY);
+      setBoards([]);
+      setItems([]);
+      setStatus('unauth');
+    }
   }, [repo]);
 
   const createBoard = useCallback(
     async (input: CreateBoardInput) => {
-      const prev = boardsRef.current;
-      const tempId = `temp-${Date.now()}`;
+      const id = tempId();
       const now = new Date().toISOString();
       const optimistic: Board = {
-        id: tempId,
+        id,
         title: input.title.trim(),
         icon: input.icon,
         color: input.color,
@@ -127,19 +139,19 @@ export function useKeepStore(repo: Repository) {
         createdAt: now,
         updatedAt: now,
       };
-      setBoards([optimistic, ...prev]);
+      setBoards((curr) => [optimistic, ...curr]);
 
       try {
         const created = await repo.createBoard(input);
         setBoards((curr) => {
-          const next = curr.map((b) => (b.id === tempId ? created : b));
+          const next = curr.map((b) => (b.id === id ? created : b));
           writeCache(next, itemsRef.current);
           return next;
         });
         notify(`สร้างบอร์ด "${created.title}" แล้ว`, 'success');
         return created;
       } catch (err) {
-        setBoards(prev);
+        setBoards((curr) => curr.filter((b) => b.id !== id));
         handleError(err, 'สร้างบอร์ดไม่สำเร็จ');
         return null;
       }
@@ -149,7 +161,8 @@ export function useKeepStore(repo: Repository) {
 
   const updateBoard = useCallback(
     async (id: string, patch: UpdateBoardInput) => {
-      const prev = boardsRef.current;
+      const prevBoard = boardsRef.current.find((b) => b.id === id);
+      if (!prevBoard) return;
       const now = new Date().toISOString();
       setBoards((curr) =>
         curr.map((b) =>
@@ -172,7 +185,7 @@ export function useKeepStore(repo: Repository) {
           return next;
         });
       } catch (err) {
-        setBoards(prev);
+        setBoards((curr) => curr.map((b) => (b.id === id ? prevBoard : b)));
         handleError(err, 'อัปเดตบอร์ดไม่สำเร็จ');
       }
     },
@@ -181,21 +194,25 @@ export function useKeepStore(repo: Repository) {
 
   const deleteBoard = useCallback(
     async (id: string) => {
-      const prevBoards = boardsRef.current;
-      const prevItems = itemsRef.current;
+      const removedBoard = boardsRef.current.find((b) => b.id === id);
+      const removedItems = itemsRef.current.filter((i) => i.boardId === id);
       setBoards((curr) => curr.filter((b) => b.id !== id));
       setItems((curr) => curr.filter((i) => i.boardId !== id));
 
       try {
         await repo.deleteBoard(id);
         writeCache(
-          prevBoards.filter((b) => b.id !== id),
-          prevItems.filter((i) => i.boardId !== id),
+          boardsRef.current.filter((b) => b.id !== id),
+          itemsRef.current.filter((i) => i.boardId !== id),
         );
         notify('ลบบอร์ดถาวรแล้ว', 'info');
       } catch (err) {
-        setBoards(prevBoards);
-        setItems(prevItems);
+        if (removedBoard) {
+          setBoards((curr) => [removedBoard, ...curr]);
+        }
+        if (removedItems.length > 0) {
+          setItems((curr) => [...curr, ...removedItems]);
+        }
         handleError(err, 'ลบบอร์ดไม่สำเร็จ');
       }
     },
@@ -204,11 +221,10 @@ export function useKeepStore(repo: Repository) {
 
   const createItem = useCallback(
     async (input: CreateItemInput) => {
-      const prevItems = itemsRef.current;
-      const tempId = `temp-${Date.now()}`;
+      const id = tempId();
       const now = new Date().toISOString();
       const optimistic: Item = {
-        id: tempId,
+        id,
         boardId: input.boardId,
         type: input.type,
         title: input.title,
@@ -218,23 +234,23 @@ export function useKeepStore(repo: Repository) {
         duration: input.duration,
         sizeBytes: input.sizeBytes ?? 0,
         done: Boolean(input.done),
-        position: prevItems.filter((i) => i.boardId === input.boardId).length,
+        position: itemsRef.current.filter((i) => i.boardId === input.boardId).length,
         createdAt: now,
         updatedAt: now,
       };
-      setItems([...prevItems, optimistic]);
+      setItems((curr) => [...curr, optimistic]);
 
       try {
         const created = await repo.createItem(input);
         setItems((curr) => {
-          const next = curr.map((i) => (i.id === tempId ? created : i));
+          const next = curr.map((i) => (i.id === id ? created : i));
           writeCache(boardsRef.current, next);
           return next;
         });
         notify('บันทึกแล้ว', 'success');
         return created;
       } catch (err) {
-        setItems(prevItems);
+        setItems((curr) => curr.filter((i) => i.id !== id));
         handleError(err, 'บันทึกไม่สำเร็จ');
         return null;
       }
@@ -244,12 +260,11 @@ export function useKeepStore(repo: Repository) {
 
   const saveQuick = useCallback(
     async (raw: string, boardId: string) => {
-      const prevItems = itemsRef.current;
       const detected = detectInput(raw);
-      const tempId = `temp-${Date.now()}`;
+      const id = tempId();
       const now = new Date().toISOString();
       const optimistic: Item = {
-        id: tempId,
+        id,
         boardId,
         type: detected.type,
         title: detected.title,
@@ -258,23 +273,23 @@ export function useKeepStore(repo: Repository) {
         thumbUrl: detected.type === 'image' ? detected.url : undefined,
         sizeBytes: new TextEncoder().encode(raw).length,
         done: false,
-        position: prevItems.filter((i) => i.boardId === boardId).length,
+        position: itemsRef.current.filter((i) => i.boardId === boardId).length,
         createdAt: now,
         updatedAt: now,
       };
-      setItems([...prevItems, optimistic]);
+      setItems((curr) => [...curr, optimistic]);
 
       try {
         const created = await repo.save(raw, boardId);
         setItems((curr) => {
-          const next = curr.map((i) => (i.id === tempId ? created : i));
+          const next = curr.map((i) => (i.id === id ? created : i));
           writeCache(boardsRef.current, next);
           return next;
         });
         notify('เก็บเข้าบอร์ดแล้ว', 'success');
         return created;
       } catch (err) {
-        setItems(prevItems);
+        setItems((curr) => curr.filter((i) => i.id !== id));
         handleError(err, 'บันทึกไม่สำเร็จ');
         return null;
       }
@@ -284,7 +299,8 @@ export function useKeepStore(repo: Repository) {
 
   const updateItem = useCallback(
     async (id: string, patch: UpdateItemInput) => {
-      const prevItems = itemsRef.current;
+      const prevItem = itemsRef.current.find((i) => i.id === id);
+      if (!prevItem) return;
       const now = new Date().toISOString();
       setItems((curr) =>
         curr.map((i) => (i.id === id ? { ...i, ...patch, updatedAt: now } : i)),
@@ -298,7 +314,7 @@ export function useKeepStore(repo: Repository) {
           return next;
         });
       } catch (err) {
-        setItems(prevItems);
+        setItems((curr) => curr.map((i) => (i.id === id ? prevItem : i)));
         handleError(err, 'อัปเดตรายการไม่สำเร็จ');
       }
     },
@@ -316,17 +332,19 @@ export function useKeepStore(repo: Repository) {
 
   const deleteItem = useCallback(
     async (id: string) => {
-      const prevItems = itemsRef.current;
+      const removed = itemsRef.current.find((i) => i.id === id);
       setItems((curr) => curr.filter((i) => i.id !== id));
 
       try {
         await repo.deleteItem(id);
         writeCache(
           boardsRef.current,
-          prevItems.filter((i) => i.id !== id),
+          itemsRef.current.filter((i) => i.id !== id),
         );
       } catch (err) {
-        setItems(prevItems);
+        if (removed) {
+          setItems((curr) => [...curr, removed]);
+        }
         handleError(err, 'ลบรายการไม่สำเร็จ');
       }
     },

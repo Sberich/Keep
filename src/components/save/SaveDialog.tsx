@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import type { CreateItemInput } from '../../data/repository';
 import { compressImage } from '../../lib/image';
@@ -24,7 +24,7 @@ export function SaveDialog({
   onCreateItem,
   onNotify,
 }: SaveDialogProps) {
-  const activeBoards = boards.filter((b) => b.status === 'active');
+  const activeBoards = useMemo(() => boards.filter((b) => b.status === 'active'), [boards]);
   const [raw, setRaw] = useState(initialText);
   const [boardId, setBoardId] = useState(activeBoards[0]?.id ?? '');
   const [saving, setSaving] = useState(false);
@@ -33,28 +33,38 @@ export function SaveDialog({
   useEffect(() => {
     if (open) {
       setRaw(initialText);
-      if (!boardId && activeBoards[0]) {
-        setBoardId(activeBoards[0].id);
-      }
     }
-  }, [open, initialText, boardId, activeBoards]);
+  }, [open, initialText]);
+
+  useEffect(() => {
+    if (!open) return;
+    const stillValid = activeBoards.some((b) => b.id === boardId);
+    if (!stillValid) {
+      setBoardId(activeBoards[0]?.id ?? '');
+    }
+  }, [open, boardId, activeBoards]);
 
   if (!open) return null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const targetBoard = boardId || activeBoards[0]?.id;
+    const targetBoard =
+      activeBoards.find((b) => b.id === boardId)?.id ?? activeBoards[0]?.id;
     if (!raw.trim() || !targetBoard) return;
     setSaving(true);
-    await onSaveRaw(raw.trim(), targetBoard);
+    const created = await onSaveRaw(raw.trim(), targetBoard);
     setSaving(false);
-    setRaw('');
-    onClose();
+    if (created) {
+      setRaw('');
+      onClose();
+    }
   }
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    const targetBoard = boardId || activeBoards[0]?.id;
+    e.target.value = '';
+    const targetBoard =
+      activeBoards.find((b) => b.id === boardId)?.id ?? activeBoards[0]?.id;
     if (!file || !targetBoard) return;
 
     const decision = uploadDecision({ type: file.type, size: file.size });
@@ -65,9 +75,10 @@ export function SaveDialog({
 
     setSaving(true);
     try {
+      let created: unknown;
       if (decision === 'compress') {
         const { dataUrl, size } = await compressImage(file);
-        await onCreateItem({
+        created = await onCreateItem({
           boardId: targetBoard,
           type: 'image',
           title: file.name,
@@ -75,19 +86,18 @@ export function SaveDialog({
           sizeBytes: size,
         });
       } else {
-        await onCreateItem({
+        created = await onCreateItem({
           boardId: targetBoard,
           type: 'file',
           title: file.name,
           sizeBytes: file.size,
         });
       }
-      onClose();
+      if (created) onClose();
     } catch {
-      onNotify('ไม่สามารถประมวลผลไฟล์นี้ได้', 'error');
+      onNotify('ไม่สามารถประมวลผลไฟล์นี้ได้ หรือรูปมีขนาดใหญ่เกินไป', 'error');
     } finally {
       setSaving(false);
-      e.target.value = '';
     }
   }
 
@@ -117,7 +127,8 @@ export function SaveDialog({
         </div>
 
         <p className="mt-1 text-xs text-[#7C7594]">
-          วางลิงก์เว็บ, YouTube, โน้ต, หรือขึ้นต้นด้วย <code className="rounded bg-[#F5F3FF] px-1 text-[#5B21B6]">[ ]</code> เพื่อสร้าง Task
+          วางลิงก์เว็บ, YouTube, โน้ต, หรือขึ้นต้นด้วย{' '}
+          <code className="rounded bg-[#F5F3FF] px-1 text-[#5B21B6]">[ ]</code> เพื่อสร้าง Task
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">

@@ -31,6 +31,21 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+export async function verifyPassword(input: string, expected: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [aHash, bHash] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(input)),
+    crypto.subtle.digest('SHA-256', enc.encode(expected)),
+  ]);
+  const a = new Uint8Array(aHash);
+  const b = new Uint8Array(bHash);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
 export async function signSession(secret: string, expMs: number): Promise<string> {
   const payload = String(expMs);
   const sig = await hmacSign(secret, payload);

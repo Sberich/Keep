@@ -1,5 +1,6 @@
-import { SESSION_TTL_MS, sessionCookieHeader, signSession } from './_lib/auth';
+import { SESSION_TTL_MS, sessionCookieHeader, signSession, verifyPassword } from './_lib/auth';
 import { getSessionSecret, json, type Env } from './_lib/db';
+import { parseJsonObject } from './_lib/validate';
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const configured = env.KEEP_PASSWORD;
@@ -7,14 +8,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return json({ error: 'KEEP_PASSWORD secret is not configured' }, 503);
   }
 
-  let body: { password?: string };
+  let body: Record<string, unknown> | null;
   try {
-    body = await request.json();
+    body = parseJsonObject(await request.json());
   } catch {
     return json({ error: 'Invalid JSON' }, 400);
   }
 
-  if (!body.password || body.password !== configured) {
+  const password = typeof body?.password === 'string' ? body.password : '';
+  if (!password || !(await verifyPassword(password, configured))) {
     return json({ error: 'รหัสผ่านไม่ถูกต้อง' }, 401);
   }
 
@@ -22,9 +24,5 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const token = await signSession(secret, Date.now() + SESSION_TTL_MS);
   const isHttps = new URL(request.url).protocol === 'https:';
 
-  return json(
-    { ok: true },
-    200,
-    { 'Set-Cookie': sessionCookieHeader(token, isHttps) },
-  );
+  return json({ ok: true }, 200, { 'Set-Cookie': sessionCookieHeader(token, isHttps) });
 };

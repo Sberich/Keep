@@ -10,23 +10,25 @@ import {
 } from './repository';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const { headers, ...rest } = init ?? {};
   const res = await fetch(path, {
     credentials: 'include',
+    ...rest,
     headers: {
       'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
+      ...(headers ?? {}),
     },
-    ...init,
   });
 
+  const data = await res.json().catch(() => ({}));
+  const msg = (data as { error?: string }).error;
+
   if (res.status === 401) {
-    throw new UnauthorizedError();
+    throw new UnauthorizedError(msg || 'Unauthorized');
   }
 
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = (data as { error?: string }).error || `Request failed (${res.status})`;
-    throw new Error(msg);
+    throw new Error(msg || `Request failed (${res.status})`);
   }
   return data as T;
 }

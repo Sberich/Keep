@@ -1,19 +1,24 @@
 import { json, mapBoardRow, type BoardRow, type Env } from '../_lib/db';
-import { validateBoardInput } from '../_lib/validate';
+import { parseJsonObject, validateBoardInput } from '../_lib/validate';
 
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
-  const res = await env.DB.prepare('SELECT * FROM boards ORDER BY pinned DESC, updated_at DESC').all();
-  const boards = ((res.results ?? []) as unknown as BoardRow[]).map(mapBoardRow);
-  return json({ boards });
+  try {
+    const res = await env.DB.prepare('SELECT * FROM boards ORDER BY pinned DESC, updated_at DESC').all();
+    const boards = ((res.results ?? []) as unknown as BoardRow[]).map(mapBoardRow);
+    return json({ boards });
+  } catch {
+    return json({ error: 'Database error' }, 500);
+  }
 };
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
-  let body: Record<string, unknown>;
+  let body: Record<string, unknown> | null;
   try {
-    body = await request.json();
+    body = parseJsonObject(await request.json());
   } catch {
     return json({ error: 'Invalid JSON' }, 400);
   }
+  if (!body) return json({ error: 'Expected JSON object' }, 400);
 
   const parsed = validateBoardInput(body);
   if (!parsed.ok) {
@@ -24,13 +29,18 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const now = new Date().toISOString();
   const d = parsed.data;
 
-  await env.DB.prepare(
-    `INSERT INTO boards (id, title, icon, color, cover_url, status, pinned, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(id, d.title, d.icon, d.color, d.coverUrl ?? null, d.status, d.pinned ? 1 : 0, now, now)
-    .run();
+  try {
+    await env.DB.prepare(
+      `INSERT INTO boards (id, title, icon, color, cover_url, status, pinned, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(id, d.title, d.icon, d.color, d.coverUrl ?? null, d.status, d.pinned ? 1 : 0, now, now)
+      .run();
 
-  const row = await env.DB.prepare('SELECT * FROM boards WHERE id = ?').bind(id).first<BoardRow>();
-  return json({ board: mapBoardRow(row!) }, 201);
+    const row = await env.DB.prepare('SELECT * FROM boards WHERE id = ?').bind(id).first<BoardRow>();
+    if (!row) return json({ error: 'Board creation failed' }, 500);
+    return json({ board: mapBoardRow(row) }, 201);
+  } catch {
+    return json({ error: 'Database error' }, 500);
+  }
 };

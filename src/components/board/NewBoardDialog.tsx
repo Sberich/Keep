@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type { CreateBoardInput } from '../../data/repository';
+import { safeUrl } from '../../lib/detect';
 import type { BoardIconName } from '../../lib/types';
 import { BOARD_ICON_OPTIONS, BoardIcon } from './BoardIcon';
 
@@ -33,16 +34,18 @@ export function NewBoardDialog({ open, onClose, onCreate }: NewBoardDialogProps)
     e.preventDefault();
     if (!title.trim()) return;
     setSaving(true);
-    await onCreate({
+    const created = await onCreate({
       title: title.trim(),
       icon,
       color,
-      coverUrl: coverUrl.trim() || undefined,
+      coverUrl: coverUrl.trim() ? safeUrl(coverUrl.trim()) : undefined,
     });
     setSaving(false);
-    setTitle('');
-    setCoverUrl('');
-    onClose();
+    if (created) {
+      setTitle('');
+      setCoverUrl('');
+      onClose();
+    }
   }
 
   return (

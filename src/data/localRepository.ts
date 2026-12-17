@@ -1,5 +1,16 @@
-import { detectInput } from '../lib/detect';
+import { detectInput, safeUrl } from '../lib/detect';
 import type { Board, Item } from '../lib/types';
+
+const SAFE_DATA_IMAGE_RE = /^data:image\/(webp|png|jpe?g|gif|avif);base64,[A-Za-z0-9+/=]+$/i;
+
+function safeImg(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('data:')) {
+    return trimmed.length <= 550_000 && SAFE_DATA_IMAGE_RE.test(trimmed) ? trimmed : undefined;
+  }
+  return safeUrl(trimmed);
+}
 import { MOCK_DATA } from './mock';
 import type {
   BootstrapPayload,
@@ -58,7 +69,7 @@ export class LocalRepository implements Repository {
       title: input.title.trim(),
       icon: input.icon,
       color: input.color,
-      coverUrl: input.coverUrl,
+      coverUrl: safeImg(input.coverUrl),
       status: 'active',
       pinned: false,
       createdAt: now,
@@ -77,7 +88,7 @@ export class LocalRepository implements Repository {
     const updated: Board = {
       ...current,
       ...patch,
-      coverUrl: patch.coverUrl === null ? undefined : (patch.coverUrl ?? current.coverUrl),
+      coverUrl: patch.coverUrl === null ? undefined : (safeImg(patch.coverUrl) ?? current.coverUrl),
       updatedAt: new Date().toISOString(),
     };
     data.boards[idx] = updated;
@@ -101,9 +112,9 @@ export class LocalRepository implements Repository {
       boardId: input.boardId,
       type: input.type,
       title: input.title.trim(),
-      url: input.url,
+      url: input.url ? safeUrl(input.url) : undefined,
       content: input.content,
-      thumbUrl: input.thumbUrl,
+      thumbUrl: safeImg(input.thumbUrl),
       duration: input.duration,
       sizeBytes: input.sizeBytes ?? 0,
       done: Boolean(input.done),

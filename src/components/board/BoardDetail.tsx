@@ -58,9 +58,9 @@ export function BoardDetail({
     e.preventDefault();
     if (!input.trim()) return;
     setSaving(true);
-    await onQuickSave(input.trim(), board.id);
-    setInput('');
+    const created = await onQuickSave(input.trim(), board.id);
     setSaving(false);
+    if (created) setInput('');
   }
 
   return (

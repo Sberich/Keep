@@ -53,15 +53,16 @@ export default function App() {
     ),
   );
 
-  // Global paste shortcut for Universal Save when not typing in an input
+  // Global paste shortcut for Universal Save when not typing in an input or modal
   useEffect(() => {
-    if (status !== 'ready') return;
+    if (status !== 'ready' || saveOpen || newBoardOpen || paletteOpen) return;
     async function onPaste(e: ClipboardEvent) {
       const target = e.target as HTMLElement | null;
       if (
         target &&
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
           target.isContentEditable)
       ) {
         return;
@@ -69,9 +70,18 @@ export default function App() {
 
       const files = e.clipboardData?.files;
       const firstActive = boards.find((b) => b.status === 'active');
-      if (files && files.length > 0 && firstActive) {
+      if (files && files.length > 0) {
+        if (!firstActive) {
+          actions.notify('กรุณาสร้างบอร์ดก่อนวางไฟล์', 'error');
+          return;
+        }
         const file = files[0];
-        if (uploadDecision({ type: file.type, size: file.size }) === 'compress') {
+        const decision = uploadDecision({ type: file.type, size: file.size });
+        if (decision === 'reject') {
+          actions.notify(`${file.name} ใหญ่เกิน 1 MB กรุณาวางลิงก์ไฟล์แทน`, 'error');
+          return;
+        }
+        if (decision === 'compress') {
           try {
             const { dataUrl, size } = await compressImage(file);
             await actions.createItem({
@@ -82,10 +92,17 @@ export default function App() {
               sizeBytes: size,
             });
           } catch {
-            actions.notify('ไม่สามารถย่อรูปที่วางได้', 'error');
+            actions.notify('ไม่สามารถย่อรูปที่วางได้ หรือรูปใหญ่เกินไป', 'error');
           }
           return;
         }
+        await actions.createItem({
+          boardId: firstActive.id,
+          type: 'file',
+          title: file.name || 'Pasted file',
+          sizeBytes: file.size,
+        });
+        return;
       }
 
       const text = e.clipboardData?.getData('text/plain')?.trim();
@@ -96,7 +113,7 @@ export default function App() {
 
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [status, boards, actions, openSave]);
+  }, [status, saveOpen, newBoardOpen, paletteOpen, boards, actions, openSave]);
 
   const activeBoardIds = useMemo(
     () => new Set(boards.filter((b) => b.status === 'active').map((b) => b.id)),
@@ -223,7 +240,13 @@ export default function App() {
         onSelectView={(v) => setView(v)}
         onSelectFilter={(f) => setFilter(f)}
         onNewBoard={() => setNewBoardOpen(true)}
-        onLogout={() => void actions.logout()}
+        onLogout={() => {
+          setActiveBoardId(null);
+          setSaveOpen(false);
+          setNewBoardOpen(false);
+          setPaletteOpen(false);
+          void actions.logout();
+        }}
       />
 
       <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-8">
