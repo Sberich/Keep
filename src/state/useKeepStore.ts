@@ -219,6 +219,10 @@ export function useKeepStore(repo: Repository) {
     [repo, notify, handleError],
   );
 
+  const touchBoard = useCallback((boardId: string, iso: string) => {
+    setBoards((curr) => curr.map((b) => (b.id === boardId ? { ...b, updatedAt: iso } : b)));
+  }, []);
+
   const createItem = useCallback(
     async (input: CreateItemInput) => {
       const id = tempId();
@@ -242,6 +246,7 @@ export function useKeepStore(repo: Repository) {
 
       try {
         const created = await repo.createItem(input);
+        touchBoard(input.boardId, created.updatedAt);
         setItems((curr) => {
           const next = curr.map((i) => (i.id === id ? created : i));
           writeCache(boardsRef.current, next);
@@ -281,6 +286,7 @@ export function useKeepStore(repo: Repository) {
 
       try {
         const created = await repo.save(raw, boardId);
+        touchBoard(boardId, created.updatedAt);
         setItems((curr) => {
           const next = curr.map((i) => (i.id === id ? created : i));
           writeCache(boardsRef.current, next);
@@ -308,6 +314,7 @@ export function useKeepStore(repo: Repository) {
 
       try {
         const updated = await repo.updateItem(id, patch);
+        touchBoard(updated.boardId, updated.updatedAt);
         setItems((curr) => {
           const next = curr.map((i) => (i.id === id ? updated : i));
           writeCache(boardsRef.current, next);
@@ -337,6 +344,9 @@ export function useKeepStore(repo: Repository) {
 
       try {
         await repo.deleteItem(id);
+        if (removed) {
+          touchBoard(removed.boardId, new Date().toISOString());
+        }
         writeCache(
           boardsRef.current,
           itemsRef.current.filter((i) => i.id !== id),

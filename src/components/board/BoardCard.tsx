@@ -46,8 +46,15 @@ export function BoardCard({
         setMenuOpen(false);
       }
     }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuOpen(false);
+    }
     document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [menuOpen]);
 
   const noteSnippet =
@@ -67,7 +74,14 @@ export function BoardCard({
 
   return (
     <article
+      tabIndex={0}
       onClick={() => !editing && onOpen(board.id)}
+      onKeyDown={(e) => {
+        if (!editing && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onOpen(board.id);
+        }
+      }}
       className="group relative mb-5 break-inside-avoid cursor-pointer rounded-2xl border border-[#E4E8DC] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(45,69,39,0.06)] transition duration-200 hover:-translate-y-0.5 hover:border-[#C9D6BE] hover:shadow-[0_14px_28px_-12px_rgba(45,69,39,0.16)]"
     >
       <div className="mb-3 flex items-start justify-between gap-2">
@@ -115,6 +129,8 @@ export function BoardCard({
           <button
             type="button"
             aria-label={`ตัวเลือกบอร์ด ${board.title}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
             className="rounded-lg p-1.5 text-[#7B8877] transition hover:bg-[#F4F7F0] hover:text-[#1D261C]"
           >

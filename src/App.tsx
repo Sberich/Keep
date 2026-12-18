@@ -43,13 +43,14 @@ export default function App() {
       () => ({
         onOpenSearch: () => setPaletteOpen(true),
         onEscape: () => {
-          setPaletteOpen(false);
-          setActiveBoardId(null);
-          setSaveOpen(false);
-          setNewBoardOpen(false);
+          if (paletteOpen) setPaletteOpen(false);
+          else if (saveOpen) setSaveOpen(false);
+          else if (newBoardOpen) setNewBoardOpen(false);
+          else if (activeBoardId) setActiveBoardId(null);
+          else if (mobileMenuOpen) setMobileMenuOpen(false);
         },
       }),
-      [],
+      [paletteOpen, saveOpen, newBoardOpen, activeBoardId, mobileMenuOpen],
     ),
   );
 

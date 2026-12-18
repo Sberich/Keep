@@ -81,6 +81,8 @@ export function CommandPalette({
     setActiveIdx(0);
   }, [query]);
 
+  const safeIdx = entries.length > 0 ? Math.min(activeIdx, entries.length - 1) : 0;
+
   if (!open) return null;
 
   function pick(entry: ResultEntry) {
@@ -119,9 +121,9 @@ export function CommandPalette({
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
                 setActiveIdx((i) => Math.max(0, i - 1));
-              } else if (e.key === 'Enter' && entries[activeIdx]) {
+              } else if (e.key === 'Enter' && entries[safeIdx]) {
                 e.preventDefault();
-                pick(entries[activeIdx]);
+                pick(entries[safeIdx]);
               } else if (e.key === 'Escape') {
                 e.preventDefault();
                 onClose();
@@ -148,10 +150,17 @@ export function CommandPalette({
           ) : (
             <ul className="space-y-1">
               {entries.map((entry, idx) => {
-                const selected = idx === activeIdx;
+                const selected = idx === safeIdx;
+                const prevKind = idx > 0 ? entries[idx - 1].kind : null;
+                const showHeader = entry.kind !== prevKind;
                 if (entry.kind === 'board') {
                   return (
                     <li key={`b-${entry.board.id}`}>
+                      {showHeader && (
+                        <div className="px-3 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-[#7B8877] uppercase">
+                          Boards
+                        </div>
+                      )}
                       <button
                         type="button"
                         onMouseEnter={() => setActiveIdx(idx)}
@@ -183,6 +192,11 @@ export function CommandPalette({
 
                 return (
                   <li key={`i-${entry.item.id}`}>
+                    {showHeader && (
+                      <div className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-[#7B8877] uppercase">
+                        Items
+                      </div>
+                    )}
                     <button
                       type="button"
                       onMouseEnter={() => setActiveIdx(idx)}

@@ -26,7 +26,7 @@ async function readUpTo(body: ReadableStream<Uint8Array>, maxBytes: number): Pro
     combined.set(c, offset);
     offset += c.length;
   }
-  return new TextDecoder('utf-8', { fatal: false }).decode(combined);
+  return new TextDecoder('utf-8').decode(combined);
 }
 
 async function fetchOpenGraph(url: string): Promise<{ title?: string; image?: string }> {

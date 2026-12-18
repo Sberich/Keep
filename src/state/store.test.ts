@@ -36,7 +36,7 @@ function makeFakeRepo(overrides: Partial<Repository> = {}): Repository {
     updateBoard: vi.fn().mockResolvedValue(sampleBoard),
     deleteBoard: vi.fn().mockResolvedValue(undefined),
     createItem: vi.fn().mockResolvedValue(sampleTask),
-    updateItem: vi.fn().mockResolvedValue({ ...sampleTask, done: true }),
+    updateItem: vi.fn().mockResolvedValue({ ...sampleTask, done: true, updatedAt: '2026-12-18T00:00:00Z' }),
     deleteItem: vi.fn().mockResolvedValue(undefined),
     save: vi.fn().mockResolvedValue(sampleTask),
     ...overrides,
@@ -71,5 +71,18 @@ describe('useKeepStore', () => {
 
     const { result } = renderHook(() => useKeepStore(repo));
     await waitFor(() => expect(result.current.status).toBe('unauth'));
+  });
+
+  it('refreshes parent board updatedAt when an item is toggled', async () => {
+    const repo = makeFakeRepo();
+    const { result } = renderHook(() => useKeepStore(repo));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    const before = result.current.boards[0].updatedAt;
+    await act(async () => {
+      await result.current.actions.toggleTask('i1');
+    });
+
+    expect(result.current.boards[0].updatedAt > before).toBe(true);
   });
 });

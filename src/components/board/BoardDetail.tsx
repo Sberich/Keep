@@ -53,6 +53,7 @@ export function BoardDetail({
 }: BoardDetailProps) {
   const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const isTrashed = board.status === 'trashed';
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
@@ -101,25 +102,31 @@ export function BoardDetail({
           </button>
         </div>
 
-        <form onSubmit={handleAdd} className="border-b border-[#EFF3E9] bg-[#FAFBF7] px-6 py-3.5">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="วางลิงก์, พิมพ์โน้ต หรือ [ ] เพิ่มงานใหม่..."
-              className="flex-1 rounded-xl border border-[#DDE4D4] bg-white px-3.5 py-2 text-sm text-[#1D261C] placeholder-[#7B8877] focus:border-[#4A6B41] focus:ring-2 focus:ring-[#EAF1E4] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={saving || !input.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#4A6B41] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#3B5733] disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" />
-              <span>เพิ่ม</span>
-            </button>
+        {isTrashed ? (
+          <div className="border-b border-[#F3C5D3] bg-[#FDF3F6] px-6 py-3 text-xs font-medium text-[#A33353]">
+            บอร์ดนี้อยู่ในถังขยะ (อ่านอย่างเดียว) — กู้คืนบอร์ดก่อนหากต้องการแก้ไขรายการ
           </div>
-        </form>
+        ) : (
+          <form onSubmit={handleAdd} className="border-b border-[#EFF3E9] bg-[#FAFBF7] px-6 py-3.5">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="วางลิงก์, พิมพ์โน้ต หรือ [ ] เพิ่มงานใหม่..."
+                className="flex-1 rounded-xl border border-[#DDE4D4] bg-white px-3.5 py-2 text-sm text-[#1D261C] placeholder-[#7B8877] focus:border-[#4A6B41] focus:ring-2 focus:ring-[#EAF1E4] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={saving || !input.trim()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4A6B41] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#3B5733] disabled:opacity-50"
+              >
+                <Plus className="h-4 w-4" />
+                <span>เพิ่ม</span>
+              </button>
+            </div>
+          </form>
+        )}
 
         <div className="flex-1 space-y-3 overflow-y-auto px-6 py-5">
           {items.length === 0 ? (
@@ -140,10 +147,11 @@ export function BoardDetail({
                   {item.type === 'task' ? (
                     <button
                       type="button"
+                      disabled={isTrashed}
                       onClick={() => onToggleTask(item.id)}
                       aria-pressed={item.done}
                       aria-label={`ติ๊กงาน ${item.title}`}
-                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition disabled:cursor-not-allowed disabled:opacity-60 ${
                         item.done
                           ? 'border-[#C44569] bg-[#C44569] text-white'
                           : 'border-[#C7D3BE] bg-white hover:border-[#C44569]'
@@ -195,14 +203,16 @@ export function BoardDetail({
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onDeleteItem(item.id)}
-                    aria-label={`ลบ ${item.title}`}
-                    className="rounded-lg p-1.5 text-[#8B83A6] opacity-70 transition hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  {!isTrashed && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteItem(item.id)}
+                      aria-label={`ลบ ${item.title}`}
+                      className="rounded-lg p-1.5 text-[#8B83A6] opacity-70 transition hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               );
             })
