@@ -1,4 +1,4 @@
-import { json, mapItemRow, type Env, type ItemRow } from '../_lib/db';
+import { dbErrorResponse, json, mapItemRow, type Env, type ItemRow } from '../_lib/db';
 import { parseJsonObject, validateItemInput } from '../_lib/validate';
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
@@ -15,8 +15,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const res = await stmt.all();
     const items = ((res.results ?? []) as unknown as ItemRow[]).map(mapItemRow);
     return json({ items });
-  } catch {
-    return json({ error: 'Database error' }, 500);
+  } catch (err) {
+    return dbErrorResponse(err, env);
   }
 };
 
@@ -74,7 +74,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const row = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(id).first<ItemRow>();
     if (!row) return json({ error: 'Item creation failed' }, 500);
     return json({ item: mapItemRow(row) }, 201);
-  } catch {
-    return json({ error: 'Database error' }, 500);
+  } catch (err) {
+    return dbErrorResponse(err, env);
   }
 };

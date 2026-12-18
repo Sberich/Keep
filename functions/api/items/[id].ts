@@ -1,5 +1,5 @@
 import { safeUrl } from '../../../src/lib/detect';
-import { json, mapItemRow, type Env, type ItemRow } from '../_lib/db';
+import { dbErrorResponse, json, mapItemRow, type Env, type ItemRow } from '../_lib/db';
 import { parseJsonObject } from '../_lib/validate';
 
 export const onRequestPatch: PagesFunction<Env> = async ({ params, request, env }) => {
@@ -49,8 +49,8 @@ export const onRequestPatch: PagesFunction<Env> = async ({ params, request, env 
     const updated = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(id).first<ItemRow>();
     if (!updated) return json({ error: 'Item not found' }, 404);
     return json({ item: mapItemRow(updated) });
-  } catch {
-    return json({ error: 'Database error' }, 500);
+  } catch (err) {
+    return dbErrorResponse(err, env);
   }
 };
 
@@ -68,7 +68,7 @@ export const onRequestDelete: PagesFunction<Env> = async ({ params, env }) => {
       ]);
     }
     return json({ ok: true });
-  } catch {
-    return json({ error: 'Database error' }, 500);
+  } catch (err) {
+    return dbErrorResponse(err, env);
   }
 };

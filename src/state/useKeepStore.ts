@@ -82,7 +82,8 @@ export function useKeepStore(repo: Repository) {
         setStatus('unauth');
       } else {
         setStatus('ready');
-        notify('ไม่สามารถซิงก์ข้อมูลได้ แสดงข้อมูลล่าสุดในเครื่อง', 'error');
+        const detail = err instanceof Error && err.message ? err.message : 'ไม่สามารถซิงก์ข้อมูลได้';
+        notify(detail, 'error');
       }
     }
   }, [repo, notify]);

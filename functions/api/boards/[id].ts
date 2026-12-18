@@ -1,4 +1,4 @@
-import { json, mapBoardRow, type BoardRow, type Env } from '../_lib/db';
+import { dbErrorResponse, json, mapBoardRow, type BoardRow, type Env } from '../_lib/db';
 import { isValidIcon, parseJsonObject, sanitizeImageUrl } from '../_lib/validate';
 
 export const onRequestPatch: PagesFunction<Env> = async ({ params, request, env }) => {
@@ -49,8 +49,8 @@ export const onRequestPatch: PagesFunction<Env> = async ({ params, request, env 
     const updated = await env.DB.prepare('SELECT * FROM boards WHERE id = ?').bind(id).first<BoardRow>();
     if (!updated) return json({ error: 'Board not found' }, 404);
     return json({ board: mapBoardRow(updated) });
-  } catch {
-    return json({ error: 'Database error' }, 500);
+  } catch (err) {
+    return dbErrorResponse(err, env);
   }
 };
 
@@ -62,7 +62,7 @@ export const onRequestDelete: PagesFunction<Env> = async ({ params, env }) => {
       env.DB.prepare('DELETE FROM boards WHERE id = ?').bind(id),
     ]);
     return json({ ok: true });
-  } catch {
-    return json({ error: 'Database error' }, 500);
+  } catch (err) {
+    return dbErrorResponse(err, env);
   }
 };

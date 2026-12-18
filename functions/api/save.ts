@@ -1,5 +1,5 @@
 import { detectInput, safeUrl } from '../../src/lib/detect';
-import { json, mapItemRow, type Env, type ItemRow } from './_lib/db';
+import { dbErrorResponse, json, mapItemRow, type Env, type ItemRow } from './_lib/db';
 import { isSafeFetchUrl, parseJsonObject } from './_lib/validate';
 
 const MAX_OG_BYTES = 65_536;
@@ -129,7 +129,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const row = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(id).first<ItemRow>();
     if (!row) return json({ error: 'Item creation failed' }, 500);
     return json({ item: mapItemRow(row) }, 201);
-  } catch {
-    return json({ error: 'Database error while saving item' }, 500);
+  } catch (err) {
+    return dbErrorResponse(err, env);
   }
 };
