@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type TouchEvent } from 'react';
 import {
+  ArrowLeft,
   Check,
   ExternalLink,
   FileText,
@@ -54,6 +55,23 @@ export function BoardDetail({
   const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
   const isTrashed = board.status === 'trashed';
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  function handleTouchStart(e: TouchEvent) {
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  }
+
+  function handleTouchEnd(e: TouchEvent) {
+    if (!touchStart.current) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.current.x;
+    const dy = t.clientY - touchStart.current.y;
+    touchStart.current = null;
+    if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      onClose();
+    }
+  }
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
@@ -75,10 +93,20 @@ export function BoardDetail({
         role="dialog"
         aria-modal="true"
         aria-label={board.title}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
         className="relative z-10 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-[#E4E8DC] px-6 py-4">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="flex items-center justify-between border-b border-[#E4E8DC] px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="ย้อนกลับ"
+              className="rounded-xl p-1.5 text-[#4F5D4D] hover:bg-[#F4F7F0] hover:text-[#1D261C] sm:hidden"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
             <span
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
               style={{ backgroundColor: `${board.color}18`, color: board.color }}
@@ -96,7 +124,7 @@ export function BoardDetail({
             type="button"
             onClick={onClose}
             aria-label="ปิดรายละเอียดบอร์ด"
-            className="rounded-xl p-2 text-[#5D6B5A] hover:bg-[#F4F7F0] hover:text-[#1D261C]"
+            className="hidden rounded-xl p-2 text-[#5D6B5A] hover:bg-[#F4F7F0] hover:text-[#1D261C] sm:inline-flex"
           >
             <X className="h-5 w-5" />
           </button>

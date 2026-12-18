@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { BoardCard } from './components/board/BoardCard';
 import { BoardDetail } from './components/board/BoardDetail';
 import { NewBoardDialog } from './components/board/NewBoardDialog';
@@ -11,6 +12,7 @@ import { MobileNav } from './components/shell/MobileNav';
 import { Sidebar, type NavView, type TypeFilter } from './components/shell/Sidebar';
 import { TopBar } from './components/shell/TopBar';
 import { createRepository, isDemoMode } from './data';
+import { useBackNavigation } from './hooks/useBackNavigation';
 import { useHotkeys } from './hooks/useHotkey';
 import { compressImage } from './lib/image';
 import { uploadDecision } from './lib/limits';
@@ -38,19 +40,33 @@ export default function App() {
     setSaveOpen(true);
   }, []);
 
+  const closeTopOverlay = useCallback(() => {
+    if (paletteOpen) setPaletteOpen(false);
+    else if (saveOpen) setSaveOpen(false);
+    else if (newBoardOpen) setNewBoardOpen(false);
+    else if (activeBoardId) setActiveBoardId(null);
+    else if (mobileMenuOpen) setMobileMenuOpen(false);
+  }, [paletteOpen, saveOpen, newBoardOpen, activeBoardId, mobileMenuOpen]);
+
+  const hasOverlay =
+    paletteOpen || saveOpen || newBoardOpen || Boolean(activeBoardId) || mobileMenuOpen;
+
+  useBackNavigation(hasOverlay, closeTopOverlay);
+  useBackNavigation(
+    !hasOverlay && (view !== 'home' || filter !== 'all'),
+    useCallback(() => {
+      setFilter('all');
+      setView('home');
+    }, []),
+  );
+
   useHotkeys(
     useMemo(
       () => ({
         onOpenSearch: () => setPaletteOpen(true),
-        onEscape: () => {
-          if (paletteOpen) setPaletteOpen(false);
-          else if (saveOpen) setSaveOpen(false);
-          else if (newBoardOpen) setNewBoardOpen(false);
-          else if (activeBoardId) setActiveBoardId(null);
-          else if (mobileMenuOpen) setMobileMenuOpen(false);
-        },
+        onEscape: closeTopOverlay,
       }),
-      [paletteOpen, saveOpen, newBoardOpen, activeBoardId, mobileMenuOpen],
+      [closeTopOverlay],
     ),
   );
 
@@ -273,6 +289,17 @@ export default function App() {
           {(sectionHeading || filter !== 'all' || query.trim()) && (
             <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilter('all');
+                    setView('home');
+                  }}
+                  aria-label="กลับหน้าหลัก"
+                  className="rounded-xl border border-[#E4E8DC] bg-white p-1.5 text-[#4F5D4D] hover:bg-[#F4F7F0] lg:hidden"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
                 <h1 className="text-xl font-bold tracking-[-0.02em] text-[#1D261C]">
                   {sectionHeading ?? 'Filtered Boards'}
                 </h1>
