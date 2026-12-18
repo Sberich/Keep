@@ -14,6 +14,7 @@ import { TopBar } from './components/shell/TopBar';
 import { createRepository, isDemoMode } from './data';
 import { useBackNavigation } from './hooks/useBackNavigation';
 import { useHotkeys } from './hooks/useHotkey';
+import { useInstallPrompt } from './hooks/useInstallPrompt';
 import { compressImage } from './lib/image';
 import { uploadDecision } from './lib/limits';
 import { searchAll } from './lib/search';
@@ -24,6 +25,7 @@ const repo = createRepository();
 
 export default function App() {
   const { boards, items, status, toast, actions } = useKeepStore(repo);
+  const { canInstall, install } = useInstallPrompt();
 
   const [view, setView] = useState<NavView>('home');
   const [filter, setFilter] = useState<TypeFilter>('all');
@@ -252,6 +254,8 @@ export default function App() {
         filter={filter}
         counts={counts}
         isDemo={isDemoMode}
+        canInstall={canInstall}
+        onInstallApp={() => void install()}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         onSelectView={(v) => setView(v)}
@@ -375,6 +379,7 @@ export default function App() {
 
       <MobileNav
         view={view}
+        searchOpen={paletteOpen}
         onSelectView={setView}
         onOpenPalette={() => setPaletteOpen(true)}
         onOpenQuickSave={() => openSave()}

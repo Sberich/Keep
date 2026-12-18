@@ -1,6 +1,7 @@
 import {
   Archive,
   CheckSquare,
+  Download,
   FileText,
   Film,
   Home,
@@ -24,6 +25,8 @@ interface SidebarProps {
   filter: TypeFilter;
   counts: Record<ItemType | 'all', number>;
   isDemo: boolean;
+  canInstall?: boolean;
+  onInstallApp?: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onSelectView: (view: NavView) => void;
@@ -53,6 +56,8 @@ export function Sidebar({
   filter,
   counts,
   isDemo,
+  canInstall,
+  onInstallApp,
   mobileOpen,
   onCloseMobile,
   onSelectView,
@@ -172,6 +177,19 @@ export function Sidebar({
               ? 'ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้'
               : 'ซิงก์ข้ามอุปกรณ์อัตโนมัติ'}
           </p>
+          {canInstall && onInstallApp && (
+            <button
+              type="button"
+              onClick={() => {
+                onCloseMobile();
+                onInstallApp();
+              }}
+              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#4A6B41] px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-[#3B5733]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>ติดตั้งแอปเต็มจอ</span>
+            </button>
+          )}
           {!isDemo && (
             <button
               type="button"
