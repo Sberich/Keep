@@ -1,9 +1,11 @@
-import { detectInput, safeUrl } from '../../src/lib/detect';
+import { detectInput } from '../../src/lib/detect';
 import { dbErrorResponse, json, mapItemRow, type Env, type ItemRow } from './_lib/db';
+import { parseOpenGraph, type OpenGraphData } from './_lib/og';
 import { isSafeFetchUrl, parseJsonObject } from './_lib/validate';
 
-const MAX_OG_BYTES = 65_536;
+const MAX_OG_BYTES = 131_072; // 128 KB (Facebook/GitHub place OG tags within first 64-128 KB)
 const MAX_RAW_CHARS = 20_000;
+const MAX_REDIRECTS = 3;
 
 async function readUpTo(body: ReadableStream<Uint8Array>, maxBytes: number): Promise<string> {
   const reader = body.getReader();
@@ -29,33 +31,44 @@ async function readUpTo(body: ReadableStream<Uint8Array>, maxBytes: number): Pro
   return new TextDecoder('utf-8').decode(combined);
 }
 
-async function fetchOpenGraph(url: string): Promise<{ title?: string; image?: string }> {
-  if (!isSafeFetchUrl(url)) return {};
+async function fetchOpenGraph(startUrl: string): Promise<OpenGraphData> {
+  let currentUrl = startUrl;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
+  const timer = setTimeout(() => controller.abort(), 4500);
+
   try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      redirect: 'manual',
-      headers: { 'User-Agent': 'KeepBookmarkBot/1.0' },
-    });
-    if (!res.ok || !res.body) return {};
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.toLowerCase().includes('text/html')) return {};
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      if (!isSafeFetchUrl(currentUrl)) return {};
+      const res = await fetch(currentUrl, {
+        signal: controller.signal,
+        redirect: 'manual',
+        headers: {
+          'User-Agent':
+            'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+          Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'th,en;q=0.9',
+        },
+      });
 
-    const html = await readUpTo(res.body, MAX_OG_BYTES);
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get('location');
+        if (!loc) return {};
+        try {
+          currentUrl = new URL(loc, currentUrl).href;
+        } catch {
+          return {};
+        }
+        continue;
+      }
 
-    const ogTitle =
-      html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1] ??
-      html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1];
-    const ogImage = html.match(
-      /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
-    )?.[1];
+      if (!res.ok || !res.body) return {};
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.toLowerCase().includes('text/html')) return {};
 
-    return {
-      title: ogTitle?.trim().slice(0, 200),
-      image: ogImage ? safeUrl(ogImage) : undefined,
-    };
+      const html = await readUpTo(res.body, MAX_OG_BYTES);
+      return parseOpenGraph(html, currentUrl);
+    }
+    return {};
   } catch {
     return {};
   } finally {
@@ -79,12 +92,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const detected = detectInput(raw);
   let title = detected.title.slice(0, 240);
-  const content = detected.content?.slice(0, MAX_RAW_CHARS);
-  let thumbUrl: string | undefined = detected.type === 'image' ? detected.url : undefined;
+  let content = detected.content?.slice(0, MAX_RAW_CHARS);
+  let thumbUrl: string | undefined = detected.thumbUrl;
 
   if ((detected.type === 'link' || detected.type === 'video') && detected.url) {
     const og = await fetchOpenGraph(detected.url);
     if (og.title) title = og.title.slice(0, 240);
+    if (og.description && !content) content = og.description.slice(0, MAX_RAW_CHARS);
     if (og.image) thumbUrl = og.image;
   }
 

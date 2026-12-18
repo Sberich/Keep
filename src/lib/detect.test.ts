@@ -15,16 +15,24 @@ describe('safeUrl', () => {
 });
 
 describe('detectInput', () => {
-  it('detects youtube and vimeo as video', () => {
+  it('detects youtube, vimeo, and facebook reels/watch as video', () => {
     const yt = detectInput('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     expect(yt.type).toBe('video');
     expect(yt.url).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(yt.thumbUrl).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
 
     const short = detectInput('https://youtu.be/abc123');
     expect(short.type).toBe('video');
+    expect(short.thumbUrl).toBe('https://i.ytimg.com/vi/abc123/hqdefault.jpg');
 
     const vimeo = detectInput('https://vimeo.com/123456');
     expect(vimeo.type).toBe('video');
+
+    const fbReel = detectInput('https://www.facebook.com/reel/987654321');
+    expect(fbReel.type).toBe('video');
+
+    const fbWatch = detectInput('https://fb.watch/xyz123/');
+    expect(fbWatch.type).toBe('video');
   });
 
   it('detects image urls as image', () => {
