@@ -39,7 +39,7 @@ export function TopBar({
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Search anything..."
               aria-label="ค้นหาบอร์ดและรายการ"
-              className="w-full rounded-full border border-[#DDE4D4] bg-white/95 py-2 pr-20 pl-10 text-sm text-[#1D261C] placeholder-[#7B8877] shadow-[0_2px_8px_-2px_rgba(45,69,39,0.06)] transition focus:border-[#4A6B41] focus:ring-2 focus:ring-[#EAF1E4] focus:outline-none"
+              className="w-full rounded-full border border-[#DDE4D4] bg-white/95 py-2 pr-4 pl-10 text-sm text-[#1D261C] placeholder-[#7B8877] shadow-[0_2px_8px_-2px_rgba(45,69,39,0.06)] transition focus:border-[#4A6B41] focus:ring-2 focus:ring-[#EAF1E4] focus:outline-none sm:pr-20"
             />
             <button
               type="button"
