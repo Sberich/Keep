@@ -1,6 +1,7 @@
-import { useRef, useState, type FormEvent, type TouchEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type TouchEvent } from 'react';
 import {
   ArrowLeft,
+  ArrowUpDown,
   Check,
   ExternalLink,
   FileText,
@@ -44,6 +45,17 @@ function TypeBadge({ type }: { type: ItemType }) {
   );
 }
 
+const SORT_STORAGE_KEY = 'keep:item-sort';
+type SortOrder = 'newest' | 'oldest';
+
+function readSortOrder(): SortOrder {
+  try {
+    return localStorage.getItem(SORT_STORAGE_KEY) === 'oldest' ? 'oldest' : 'newest';
+  } catch {
+    return 'newest';
+  }
+}
+
 export function BoardDetail({
   board,
   items,
@@ -54,8 +66,32 @@ export function BoardDetail({
 }: BoardDetailProps) {
   const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [sortOrder, setSortOrder] = useState<SortOrder>(() => readSortOrder());
   const isTrashed = board.status === 'trashed';
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  const sortedItems = useMemo(() => {
+    return [...items].sort((a, b) => {
+      const ta = Date.parse(a.createdAt) || 0;
+      const tb = Date.parse(b.createdAt) || 0;
+      if (ta !== tb) {
+        return sortOrder === 'newest' ? tb - ta : ta - tb;
+      }
+      return sortOrder === 'newest' ? b.position - a.position : a.position - b.position;
+    });
+  }, [items, sortOrder]);
+
+  function toggleSort() {
+    setSortOrder((prev) => {
+      const next: SortOrder = prev === 'newest' ? 'oldest' : 'newest';
+      try {
+        localStorage.setItem(SORT_STORAGE_KEY, next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
 
   function handleTouchStart(e: TouchEvent) {
     const t = e.touches[0];
@@ -120,14 +156,28 @@ export function BoardDetail({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดรายละเอียดบอร์ด"
-            className="hidden rounded-xl p-2 text-[#5D6B5A] hover:bg-[#F4F7F0] hover:text-[#1D261C] sm:inline-flex"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {items.length > 1 && (
+              <button
+                type="button"
+                onClick={toggleSort}
+                aria-label="เรียงลำดับรายการ"
+                title="สลับเรียงลำดับ ใหม่ → เก่า / เก่า → ใหม่"
+                className="inline-flex items-center gap-1 rounded-full border border-[#DDE4D4] bg-[#FAFBF7] px-2.5 py-1.5 text-[11px] font-semibold text-[#4F5D4D] transition hover:border-[#B6CCA5] hover:bg-[#EAF1E4] hover:text-[#2D4527]"
+              >
+                <ArrowUpDown className="h-3.5 w-3.5 text-[#4A6B41]" />
+                <span>{sortOrder === 'newest' ? 'ใหม่ → เก่า' : 'เก่า → ใหม่'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="ปิดรายละเอียดบอร์ด"
+              className="hidden rounded-xl p-2 text-[#5D6B5A] hover:bg-[#F4F7F0] hover:text-[#1D261C] sm:inline-flex"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {isTrashed ? (
@@ -165,7 +215,7 @@ export function BoardDetail({
               </p>
             </div>
           ) : (
-            items.map((item) => {
+            sortedItems.map((item) => {
               const href = item.url ? safeUrl(item.url) : undefined;
               return (
                 <div
@@ -191,7 +241,8 @@ export function BoardDetail({
                     <img
                       src={item.thumbUrl}
                       alt={item.title}
-                      className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                      loading="lazy"
+                      className="h-20 w-24 shrink-0 rounded-xl border border-[#E4E8DC] bg-[#F4F7F0] object-cover sm:w-28"
                     />
                   ) : null}
 
@@ -205,6 +256,7 @@ export function BoardDetail({
                       ) : null}
                     </div>
                     <div
+                      data-testid="board-item-title"
                       className={`mt-1 text-sm font-semibold ${
                         item.type === 'task' && item.done
                           ? 'text-[#8B83A6] line-through'
