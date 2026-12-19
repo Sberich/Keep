@@ -8,6 +8,7 @@ import {
   type UpdateBoardInput,
   type UpdateItemInput,
 } from '../data/repository';
+import { parseBackup, serializeBackup } from '../lib/backup';
 import { detectInput } from '../lib/detect';
 import type { Board, Item } from '../lib/types';
 
@@ -362,6 +363,81 @@ export function useKeepStore(repo: Repository) {
     [repo, handleError],
   );
 
+  const exportBackup = useCallback((): string => {
+    return serializeBackup(boardsRef.current, itemsRef.current);
+  }, []);
+
+  const importBackup = useCallback(
+    async (jsonText: string) => {
+      let parsed;
+      try {
+        parsed = parseBackup(jsonText);
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'นำเข้าไฟล์สำรองไม่สำเร็จ', 'error');
+        return;
+      }
+
+      if (parsed.boards.length === 0) {
+        notify('ไม่พบบอร์ดในไฟล์สำรอง', 'error');
+        return;
+      }
+
+      const idMap = new Map<string, string>();
+      const existingByTitle = new Map(
+        boardsRef.current.map((b) => [b.title.trim().toLowerCase(), b.id]),
+      );
+
+      let addedBoards = 0;
+      let addedItems = 0;
+
+      for (const b of parsed.boards) {
+        const matchId = existingByTitle.get(b.title.trim().toLowerCase());
+        if (matchId) {
+          idMap.set(b.id, matchId);
+          continue;
+        }
+        try {
+          const created = await repo.createBoard({
+            title: b.title,
+            icon: b.icon,
+            color: b.color,
+            coverUrl: b.coverUrl,
+          });
+          idMap.set(b.id, created.id);
+          existingByTitle.set(created.title.trim().toLowerCase(), created.id);
+          addedBoards += 1;
+        } catch (err) {
+          handleError(err, `สร้างบอร์ด "${b.title}" ไม่สำเร็จ`);
+        }
+      }
+
+      for (const item of parsed.items) {
+        const targetBoardId = idMap.get(item.boardId);
+        if (!targetBoardId) continue;
+        try {
+          await repo.createItem({
+            boardId: targetBoardId,
+            type: item.type,
+            title: item.title,
+            url: item.url,
+            content: item.content,
+            thumbUrl: item.thumbUrl,
+            duration: item.duration,
+            sizeBytes: item.sizeBytes,
+            done: item.done,
+          });
+          addedItems += 1;
+        } catch {
+          // continue importing remaining items
+        }
+      }
+
+      await sync();
+      notify(`นำเข้าสำเร็จ: ${addedBoards} บอร์ดใหม่ · ${addedItems} รายการ`, 'success');
+    },
+    [repo, sync, notify, handleError],
+  );
+
   const dismissToast = useCallback(() => setToast(null), []);
 
   return {
@@ -381,6 +457,8 @@ export function useKeepStore(repo: Repository) {
       updateItem,
       toggleTask,
       deleteItem,
+      exportBackup,
+      importBackup,
       notify,
       dismissToast,
     },

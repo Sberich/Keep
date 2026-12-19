@@ -107,4 +107,91 @@ describe('BoardDetail', () => {
       'Second note (new)',
     ]);
   });
+
+  it('filters items by type chips when board has multiple item types', () => {
+    const items: Item[] = [
+      {
+        id: 'l1',
+        boardId: 'b-active',
+        type: 'link',
+        title: 'GitHub Repo',
+        url: 'https://github.com/Sberich/Keep',
+        done: false,
+        position: 0,
+        createdAt: '2026-12-01T10:00:00Z',
+        updatedAt: '2026-12-01T10:00:00Z',
+      },
+      {
+        id: 't1',
+        boardId: 'b-active',
+        type: 'task',
+        title: 'Write docs',
+        done: false,
+        position: 1,
+        createdAt: '2026-12-02T10:00:00Z',
+        updatedAt: '2026-12-02T10:00:00Z',
+      },
+    ];
+
+    const { getByRole, getAllByTestId } = render(
+      <BoardDetail
+        board={activeBoard}
+        allBoards={[activeBoard]}
+        items={items}
+        onClose={vi.fn()}
+        onToggleTask={vi.fn()}
+        onDeleteItem={vi.fn()}
+        onQuickSave={vi.fn()}
+        onUpdateItem={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(getByRole('button', { name: /^Links/ }));
+    expect(getAllByTestId('board-item-title').map((el) => el.textContent)).toEqual(['GitHub Repo']);
+  });
+
+  it('allows inline editing title and moving item to another board', async () => {
+    const onUpdateItem = vi.fn().mockResolvedValue(undefined);
+    const otherBoard: Board = {
+      ...activeBoard,
+      id: 'b-other',
+      title: 'Archive Ideas',
+    };
+    const items: Item[] = [
+      {
+        id: 'i-edit',
+        boardId: 'b-active',
+        type: 'link',
+        title: 'Old Title',
+        url: 'https://example.com',
+        done: false,
+        position: 0,
+        createdAt: '2026-12-01T10:00:00Z',
+        updatedAt: '2026-12-01T10:00:00Z',
+      },
+    ];
+
+    const { getByRole, getByDisplayValue, getByLabelText } = render(
+      <BoardDetail
+        board={activeBoard}
+        allBoards={[activeBoard, otherBoard]}
+        items={items}
+        onClose={vi.fn()}
+        onToggleTask={vi.fn()}
+        onDeleteItem={vi.fn()}
+        onQuickSave={vi.fn()}
+        onUpdateItem={onUpdateItem}
+      />,
+    );
+
+    fireEvent.click(getByRole('button', { name: /แก้ไข Old Title/ }));
+    fireEvent.change(getByDisplayValue('Old Title'), { target: { value: 'New Title' } });
+    fireEvent.change(getByLabelText(/ย้ายไปบอร์ด/), { target: { value: 'b-other' } });
+    fireEvent.click(getByRole('button', { name: 'บันทึก' }));
+
+    expect(onUpdateItem).toHaveBeenCalledWith(
+      'i-edit',
+      expect.objectContaining({ title: 'New Title', boardId: 'b-other' }),
+    );
+  });
 });

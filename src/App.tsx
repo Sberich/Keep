@@ -247,6 +247,19 @@ export default function App() {
           ? 'My Boards'
           : null;
 
+  function handleExportBackup() {
+    const json = actions.exportBackup();
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const date = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `keep-backup-${date}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    actions.notify('ดาวน์โหลดไฟล์สำรองข้อมูลแล้ว', 'success');
+  }
+
   return (
     <div className="flex min-h-screen bg-[#F7F8F3] text-[#1D261C]">
       <Sidebar
@@ -256,6 +269,8 @@ export default function App() {
         isDemo={isDemoMode}
         canInstall={canInstall}
         onInstallApp={() => void install()}
+        onExportBackup={handleExportBackup}
+        onImportBackup={(text) => void actions.importBackup(text)}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         onSelectView={(v) => setView(v)}
@@ -388,11 +403,13 @@ export default function App() {
       {activeBoard && (
         <BoardDetail
           board={activeBoard}
+          allBoards={boards}
           items={itemsByBoard.get(activeBoard.id) ?? []}
           onClose={() => setActiveBoardId(null)}
           onToggleTask={(id) => void actions.toggleTask(id)}
           onDeleteItem={(id) => void actions.deleteItem(id)}
           onQuickSave={(raw, boardId) => actions.saveQuick(raw, boardId)}
+          onUpdateItem={(id, patch) => actions.updateItem(id, patch)}
         />
       )}
 

@@ -3,16 +3,19 @@ import {
   ArrowLeft,
   ArrowUpDown,
   Check,
+  Copy,
   ExternalLink,
   FileText,
   Film,
   Image as ImageIcon,
   Link2,
+  Pencil,
   Plus,
   StickyNote,
   Trash2,
   X,
 } from 'lucide-react';
+import type { UpdateItemInput } from '../../data/repository';
 import { formatBytes, timeAgo } from '../../lib/format';
 import { safeUrl } from '../../lib/detect';
 import type { Board, Item, ItemType } from '../../lib/types';
@@ -20,33 +23,26 @@ import { BoardIcon } from './BoardIcon';
 
 interface BoardDetailProps {
   board: Board;
+  allBoards?: Board[];
   items: Item[];
   onClose: () => void;
   onToggleTask: (id: string) => void;
   onDeleteItem: (id: string) => void;
   onQuickSave: (raw: string, boardId: string) => Promise<unknown>;
-}
-
-function TypeBadge({ type }: { type: ItemType }) {
-  const map: Record<ItemType, { icon: typeof Link2; label: string }> = {
-    link: { icon: Link2, label: 'Link' },
-    image: { icon: ImageIcon, label: 'Image' },
-    video: { icon: Film, label: 'Video' },
-    file: { icon: FileText, label: 'File' },
-    note: { icon: StickyNote, label: 'Note' },
-    task: { icon: Check, label: 'Task' },
-  };
-  const { icon: Icon, label } = map[type];
-  return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-[#EAF1E4] px-2 py-0.5 text-[11px] font-medium text-[#2D4527]">
-      <Icon className="h-3 w-3" />
-      {label}
-    </span>
-  );
+  onUpdateItem?: (id: string, patch: UpdateItemInput) => Promise<unknown>;
 }
 
 const SORT_STORAGE_KEY = 'keep:item-sort';
 type SortOrder = 'newest' | 'oldest';
+
+const TYPE_META: Record<ItemType, { icon: typeof Link2; label: string; plural: string }> = {
+  link: { icon: Link2, label: 'Link', plural: 'Links' },
+  image: { icon: ImageIcon, label: 'Image', plural: 'Images' },
+  video: { icon: Film, label: 'Video', plural: 'Videos' },
+  file: { icon: FileText, label: 'File', plural: 'Files' },
+  note: { icon: StickyNote, label: 'Note', plural: 'Notes' },
+  task: { icon: Check, label: 'Task', plural: 'Tasks' },
+};
 
 function readSortOrder(): SortOrder {
   try {
@@ -56,22 +52,57 @@ function readSortOrder(): SortOrder {
   }
 }
 
+function TypeBadge({ type }: { type: ItemType }) {
+  const { icon: Icon, label } = TYPE_META[type];
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-[#EAF1E4] px-2 py-0.5 text-[11px] font-medium text-[#2D4527]">
+      <Icon className="h-3 w-3" />
+      {label}
+    </span>
+  );
+}
+
 export function BoardDetail({
   board,
+  allBoards = [board],
   items,
   onClose,
   onToggleTask,
   onDeleteItem,
   onQuickSave,
+  onUpdateItem,
 }: BoardDetailProps) {
   const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [sortOrder, setSortOrder] = useState<SortOrder>(() => readSortOrder());
+  const [typeFilter, setTypeFilter] = useState<'all' | ItemType>('all');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [editBoardId, setEditBoardId] = useState(board.id);
+  const [savingEdit, setSavingEdit] = useState(false);
+
   const isTrashed = board.status === 'trashed';
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
+  const activeTargetBoards = useMemo(
+    () => allBoards.filter((b) => b.status === 'active'),
+    [allBoards],
+  );
+
+  const typeCounts = useMemo(() => {
+    const map = new Map<ItemType, number>();
+    for (const item of items) {
+      map.set(item.type, (map.get(item.type) ?? 0) + 1);
+    }
+    return Array.from(map.entries());
+  }, [items]);
+
   const sortedItems = useMemo(() => {
-    return [...items].sort((a, b) => {
+    const filtered =
+      typeFilter === 'all' ? items : items.filter((i) => i.type === typeFilter);
+    return [...filtered].sort((a, b) => {
       const ta = Date.parse(a.createdAt) || 0;
       const tb = Date.parse(b.createdAt) || 0;
       if (ta !== tb) {
@@ -79,7 +110,7 @@ export function BoardDetail({
       }
       return sortOrder === 'newest' ? b.position - a.position : a.position - b.position;
     });
-  }, [items, sortOrder]);
+  }, [items, sortOrder, typeFilter]);
 
   function toggleSort() {
     setSortOrder((prev) => {
@@ -116,6 +147,41 @@ export function BoardDetail({
     const created = await onQuickSave(input.trim(), board.id);
     setSaving(false);
     if (created) setInput('');
+  }
+
+  async function handleCopyUrl(id: string, url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(id);
+      window.setTimeout(() => {
+        setCopiedId((curr) => (curr === id ? null : curr));
+      }, 1600);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  function startEdit(item: Item) {
+    setEditingId(item.id);
+    setEditTitle(item.title);
+    setEditContent(item.content ?? '');
+    setEditBoardId(item.boardId);
+  }
+
+  async function commitEdit(e: FormEvent, item: Item) {
+    e.preventDefault();
+    if (!onUpdateItem || !editTitle.trim()) return;
+    setSavingEdit(true);
+    const patch: UpdateItemInput = {
+      title: editTitle.trim(),
+      content: editContent,
+    };
+    if (editBoardId !== item.boardId) {
+      patch.boardId = editBoardId;
+    }
+    await onUpdateItem(item.id, patch);
+    setSavingEdit(false);
+    setEditingId(null);
   }
 
   return (
@@ -156,6 +222,7 @@ export function BoardDetail({
               </p>
             </div>
           </div>
+
           <div className="flex shrink-0 items-center gap-1.5">
             {items.length > 1 && (
               <button
@@ -185,7 +252,7 @@ export function BoardDetail({
             บอร์ดนี้อยู่ในถังขยะ (อ่านอย่างเดียว) — กู้คืนบอร์ดก่อนหากต้องการแก้ไขรายการ
           </div>
         ) : (
-          <form onSubmit={handleAdd} className="border-b border-[#EFF3E9] bg-[#FAFBF7] px-6 py-3.5">
+          <form onSubmit={handleAdd} className="border-b border-[#EFF3E9] bg-[#FAFBF7] px-4 py-3 sm:px-6 sm:py-3.5">
             <div className="flex gap-2">
               <input
                 type="text"
@@ -206,17 +273,120 @@ export function BoardDetail({
           </form>
         )}
 
-        <div className="flex-1 space-y-3 overflow-y-auto px-6 py-5">
-          {items.length === 0 ? (
+        {typeCounts.length >= 2 && (
+          <div className="flex gap-1.5 overflow-x-auto border-b border-[#EFF3E9] bg-white px-4 py-2.5 sm:px-6">
+            <button
+              type="button"
+              onClick={() => setTypeFilter('all')}
+              className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                typeFilter === 'all'
+                  ? 'bg-[#4A6B41] text-white'
+                  : 'bg-[#F4F7F0] text-[#4F5D4D] hover:bg-[#EAF1E4]'
+              }`}
+            >
+              ทั้งหมด ({items.length})
+            </button>
+            {typeCounts.map(([type, count]) => {
+              const active = typeFilter === type;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setTypeFilter(type)}
+                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    active
+                      ? 'bg-[#FCEBF0] text-[#A33353]'
+                      : 'bg-[#F4F7F0] text-[#4F5D4D] hover:bg-[#EAF1E4]'
+                  }`}
+                >
+                  {TYPE_META[type].plural} ({count})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+          {sortedItems.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#D4E2C8] bg-[#FAFBF7] p-10 text-center">
-              <p className="text-sm font-medium text-[#4F5D4D]">ยังไม่มีรายการในบอร์ดนี้</p>
+              <p className="text-sm font-medium text-[#4F5D4D]">
+                {typeFilter === 'all'
+                  ? 'ยังไม่มีรายการในบอร์ดนี้'
+                  : `ไม่มีรายการประเภท ${TYPE_META[typeFilter].plural} ในบอร์ดนี้`}
+              </p>
               <p className="mt-1 text-xs text-[#7B8877]">
-                พิมพ์โน้ต วางลิงก์ หรือขึ้นต้นด้วย [ ] เพื่อสร้าง Checklist ได้เลย
+                {typeFilter === 'all'
+                  ? 'พิมพ์โน้ต วางลิงก์ หรือขึ้นต้นด้วย [ ] เพื่อสร้าง Checklist ได้เลย'
+                  : 'ลองเลือกแท็บ "ทั้งหมด" เพื่อดูรายการอื่น'}
               </p>
             </div>
           ) : (
             sortedItems.map((item) => {
               const href = item.url ? safeUrl(item.url) : undefined;
+              const isEditing = editingId === item.id;
+
+              if (isEditing) {
+                return (
+                  <form
+                    key={item.id}
+                    onSubmit={(e) => void commitEdit(e, item)}
+                    className="space-y-2.5 rounded-2xl border border-[#4A6B41] bg-[#FAFBF7] p-3.5"
+                  >
+                    <input
+                      type="text"
+                      autoFocus
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      aria-label="ชื่อรายการ"
+                      className="w-full rounded-xl border border-[#DDE4D4] bg-white px-3 py-2 text-sm font-medium text-[#1D261C] focus:border-[#4A6B41] focus:outline-none"
+                    />
+                    <textarea
+                      rows={2}
+                      value={editContent}
+                      onChange={(e) => setEditContent(e.target.value)}
+                      placeholder="รายละเอียด / โน้ตเพิ่มเติม (ไม่บังคับ)"
+                      className="w-full resize-none rounded-xl border border-[#DDE4D4] bg-white px-3 py-2 text-xs text-[#1D261C] placeholder-[#7B8877] focus:border-[#4A6B41] focus:outline-none"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {activeTargetBoards.length >= 2 ? (
+                        <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#4F5D4D]">
+                          <span>ย้ายไปบอร์ด:</span>
+                          <select
+                            value={editBoardId}
+                            onChange={(e) => setEditBoardId(e.target.value)}
+                            className="rounded-lg border border-[#DDE4D4] bg-white px-2 py-1 text-xs text-[#1D261C] focus:border-[#4A6B41] focus:outline-none"
+                          >
+                            {activeTargetBoards.map((b) => (
+                              <option key={b.id} value={b.id}>
+                                {b.title}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : (
+                        <span />
+                      )}
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="rounded-lg px-3 py-1.5 text-xs font-medium text-[#5D6B5A] hover:bg-[#EAF1E4]"
+                        >
+                          ยกเลิก
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={savingEdit || !editTitle.trim()}
+                          className="rounded-lg bg-[#4A6B41] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#3B5733] disabled:opacity-50"
+                        >
+                          บันทึก
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                );
+              }
+
               return (
                 <div
                   key={item.id}
@@ -250,7 +420,7 @@ export function BoardDetail({
                     <div className="flex items-center gap-2">
                       <TypeBadge type={item.type} />
                       {item.sizeBytes ? (
-                        <span className="tabular-nums text-[11px] text-[#8B83A6]">
+                        <span className="tabular-nums text-[11px] text-[#7B8877]">
                           {formatBytes(item.sizeBytes)}
                         </span>
                       ) : null}
@@ -259,39 +429,69 @@ export function BoardDetail({
                       data-testid="board-item-title"
                       className={`mt-1 text-sm font-semibold ${
                         item.type === 'task' && item.done
-                          ? 'text-[#8B83A6] line-through'
-                          : 'text-[#1E1B2E]'
+                          ? 'text-[#7B8877] line-through'
+                          : 'text-[#1D261C]'
                       }`}
                     >
                       {item.title}
                     </div>
                     {item.content && item.content !== item.title && (
-                      <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[#524B6B]">
+                      <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[#4F5D4D]">
                         {item.content}
                       </p>
                     )}
                     {href && (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#4A6B41] hover:underline"
-                      >
-                        <ExternalLink className="h-3 w-3" />
-                        <span className="max-w-[300px] truncate">{href}</span>
-                      </a>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-w-0 items-center gap-1 text-xs font-medium text-[#4A6B41] hover:underline"
+                        >
+                          <ExternalLink className="h-3 w-3 shrink-0" />
+                          <span className="max-w-[220px] truncate">{href}</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyUrl(item.id, href)}
+                          aria-label={`คัดลอกลิงก์ ${item.title}`}
+                          title="คัดลอกลิงก์"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[#6E7C6B] transition hover:bg-[#EAF1E4] hover:text-[#2D4527]"
+                        >
+                          {copiedId === item.id ? (
+                            <>
+                              <Check className="h-3 w-3 text-[#4A6B41]" />
+                              <span className="text-[#4A6B41]">คัดลอกแล้ว</span>
+                            </>
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
+                      </div>
                     )}
                   </div>
 
                   {!isTrashed && (
-                    <button
-                      type="button"
-                      onClick={() => onDeleteItem(item.id)}
-                      aria-label={`ลบ ${item.title}`}
-                      className="rounded-lg p-1.5 text-[#8B83A6] opacity-70 transition hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex shrink-0 flex-col gap-1">
+                      {onUpdateItem && (
+                        <button
+                          type="button"
+                          onClick={() => startEdit(item)}
+                          aria-label={`แก้ไข ${item.title}`}
+                          className="rounded-lg p-1.5 text-[#7B8877] opacity-75 transition hover:bg-[#EAF1E4] hover:text-[#2D4527] group-hover:opacity-100"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onDeleteItem(item.id)}
+                        aria-label={`ลบ ${item.title}`}
+                        className="rounded-lg p-1.5 text-[#7B8877] opacity-75 transition hover:bg-[#FCEBF0] hover:text-[#C44569] group-hover:opacity-100"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   )}
                 </div>
               );

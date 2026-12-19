@@ -1,8 +1,11 @@
+import { useRef } from 'react';
 import {
   Archive,
   CheckSquare,
   Download,
+  FileDown,
   FileText,
+  FileUp,
   Film,
   Home,
   Image,
@@ -27,6 +30,8 @@ interface SidebarProps {
   isDemo: boolean;
   canInstall?: boolean;
   onInstallApp?: () => void;
+  onExportBackup?: () => void;
+  onImportBackup?: (jsonText: string) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onSelectView: (view: NavView) => void;
@@ -58,6 +63,8 @@ export function Sidebar({
   isDemo,
   canInstall,
   onInstallApp,
+  onExportBackup,
+  onImportBackup,
   mobileOpen,
   onCloseMobile,
   onSelectView,
@@ -65,6 +72,8 @@ export function Sidebar({
   onNewBoard,
   onLogout,
 }: SidebarProps) {
+  const importRef = useRef<HTMLInputElement>(null);
+
   const content = (
     <div className="flex h-full flex-col bg-white/92 px-4 py-5 backdrop-blur-md">
       <div className="flex items-center justify-between px-1">
@@ -189,6 +198,51 @@ export function Sidebar({
               <Download className="h-3.5 w-3.5" />
               <span>ติดตั้งแอปเต็มจอ</span>
             </button>
+          )}
+          {(onExportBackup || onImportBackup) && (
+            <div className="mt-3 grid grid-cols-2 gap-1.5">
+              {onExportBackup && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCloseMobile();
+                    onExportBackup();
+                  }}
+                  title="ส่งออกไฟล์สำรอง JSON"
+                  className="flex items-center justify-center gap-1 rounded-lg border border-[#DCE3D3] bg-white px-2 py-1.5 text-[11px] font-medium text-[#4F5D4D] transition hover:border-[#B6CCA5] hover:bg-[#F4F7F0] hover:text-[#1D261C]"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-[#4A6B41]" />
+                  <span>Export</span>
+                </button>
+              )}
+              {onImportBackup && (
+                <>
+                  <input
+                    ref={importRef}
+                    type="file"
+                    accept="application/json,.json"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      const text = await file.text();
+                      onCloseMobile();
+                      onImportBackup(text);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => importRef.current?.click()}
+                    title="นำเข้าไฟล์สำรอง JSON"
+                    className="flex items-center justify-center gap-1 rounded-lg border border-[#DCE3D3] bg-white px-2 py-1.5 text-[11px] font-medium text-[#4F5D4D] transition hover:border-[#B6CCA5] hover:bg-[#F4F7F0] hover:text-[#1D261C]"
+                  >
+                    <FileUp className="h-3.5 w-3.5 text-[#C44569]" />
+                    <span>Import</span>
+                  </button>
+                </>
+              )}
+            </div>
           )}
           {!isDemo && (
             <button
