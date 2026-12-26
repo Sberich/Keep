@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import type { CreateItemInput } from '../../data/repository';
+import { readFileAsDataUrl } from '../../lib/fileData';
 import { compressImage } from '../../lib/image';
 import { uploadDecision } from '../../lib/limits';
 import type { Board } from '../../lib/types';
@@ -84,6 +85,15 @@ export function SaveDialog({
           title: file.name,
           thumbUrl: dataUrl,
           sizeBytes: size,
+        });
+      } else if (decision === 'inline') {
+        const dataUrl = await readFileAsDataUrl(file);
+        created = await onCreateItem({
+          boardId: targetBoard,
+          type: 'file',
+          title: file.name,
+          content: dataUrl,
+          sizeBytes: file.size,
         });
       } else {
         created = await onCreateItem({

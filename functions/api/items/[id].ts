@@ -20,8 +20,14 @@ export const onRequestPatch: PagesFunction<Env> = async ({ params, request, env 
       typeof patch.title === 'string' && patch.title.trim()
         ? patch.title.trim().slice(0, 240)
         : existing.title;
+    const maxContentChars =
+      existing.type === 'file' &&
+      typeof patch.content === 'string' &&
+      /^data:[^;,]+;base64,/i.test(patch.content)
+        ? 250_000
+        : 20_000;
     const content =
-      typeof patch.content === 'string' ? patch.content.slice(0, 20_000) : existing.content;
+      typeof patch.content === 'string' ? patch.content.slice(0, maxContentChars) : existing.content;
     const url = typeof patch.url === 'string' ? (safeUrl(patch.url) ?? null) : existing.url;
     const done = typeof patch.done === 'boolean' ? (patch.done ? 1 : 0) : existing.done;
     const boardId =

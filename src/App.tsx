@@ -15,6 +15,7 @@ import { createRepository, isDemoMode } from './data';
 import { useBackNavigation } from './hooks/useBackNavigation';
 import { useHotkeys } from './hooks/useHotkey';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
+import { readFileAsDataUrl } from './lib/fileData';
 import { compressImage } from './lib/image';
 import { uploadDecision } from './lib/limits';
 import { searchAll } from './lib/search';
@@ -115,6 +116,21 @@ export default function App() {
           }
           return;
         }
+        if (decision === 'inline') {
+          try {
+            const dataUrl = await readFileAsDataUrl(file);
+            await actions.createItem({
+              boardId: firstActive.id,
+              type: 'file',
+              title: file.name || 'Pasted file',
+              content: dataUrl,
+              sizeBytes: file.size,
+            });
+          } catch {
+            actions.notify(`ไม่สามารถอ่านไฟล์ ${file.name} ได้`, 'error');
+          }
+          return;
+        }
         await actions.createItem({
           boardId: firstActive.id,
           type: 'file',
@@ -211,6 +227,19 @@ export default function App() {
           });
         } catch {
           actions.notify(`ไม่สามารถย่อรูป ${file.name} ได้`, 'error');
+        }
+      } else if (decision === 'inline') {
+        try {
+          const dataUrl = await readFileAsDataUrl(file);
+          await actions.createItem({
+            boardId: firstActive.id,
+            type: 'file',
+            title: file.name,
+            content: dataUrl,
+            sizeBytes: file.size,
+          });
+        } catch {
+          actions.notify(`ไม่สามารถอ่านไฟล์ ${file.name} ได้`, 'error');
         }
       } else {
         await actions.createItem({

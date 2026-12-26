@@ -118,6 +118,12 @@ export function validateItemInput(
   const url = typeof raw.url === 'string' ? safeUrl(raw.url) : undefined;
   const thumbUrl = sanitizeImageUrl(raw.thumbUrl);
 
+  const rawContent = typeof raw.content === 'string' ? raw.content : undefined;
+  const maxContentChars =
+    type === 'file' && rawContent && /^data:[^;,]+;base64,/i.test(rawContent)
+      ? 250_000
+      : 20_000;
+
   return {
     ok: true,
     data: {
@@ -125,7 +131,7 @@ export function validateItemInput(
       type,
       title,
       url,
-      content: typeof raw.content === 'string' ? raw.content.slice(0, 20_000) : undefined,
+      content: rawContent !== undefined ? rawContent.slice(0, maxContentChars) : undefined,
       thumbUrl,
       duration: typeof raw.duration === 'string' ? raw.duration.slice(0, 20) : undefined,
       sizeBytes:

@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState, type FormEvent, type TouchEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type TouchEvent } from 'react';
 import {
   ArrowLeft,
   ArrowUpDown,
   Check,
   Copy,
+  Download,
   ExternalLink,
   FileText,
   Film,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { UpdateItemInput } from '../../data/repository';
+import { downloadDataUrl, isInlineFileDataUrl } from '../../lib/fileData';
 import { formatBytes, timeAgo } from '../../lib/format';
 import { safeUrl } from '../../lib/detect';
 import type { Board, Item, ItemType } from '../../lib/types';
@@ -52,6 +54,16 @@ function readSortOrder(): SortOrder {
   }
 }
 
+function splitNoteBody(item: Item): string | undefined {
+  const raw = item.content;
+  if (!raw || raw === item.title) return undefined;
+  if (item.type === 'note' && raw.startsWith(item.title)) {
+    const rest = raw.slice(item.title.length).replace(/^\r?\n+/, '');
+    return rest || undefined;
+  }
+  return raw;
+}
+
 function TypeBadge({ type }: { type: ItemType }) {
   const { icon: Icon, label } = TYPE_META[type];
   return (
@@ -77,6 +89,7 @@ export function BoardDetail({
   const [sortOrder, setSortOrder] = useState<SortOrder>(() => readSortOrder());
   const [typeFilter, setTypeFilter] = useState<'all' | ItemType>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
@@ -140,13 +153,36 @@ export function BoardDetail({
     }
   }
 
-  async function handleAdd(e: FormEvent) {
-    e.preventDefault();
+  function toggleExpanded(id: string) {
+    setExpandedIds((curr) => {
+      const next = new Set(curr);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function submitQuickAdd() {
     if (!input.trim()) return;
     setSaving(true);
     const created = await onQuickSave(input.trim(), board.id);
     setSaving(false);
     if (created) setInput('');
+  }
+
+  async function handleAdd(e: FormEvent) {
+    e.preventDefault();
+    await submitQuickAdd();
+  }
+
+  function handleQuickAddKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      void submitQuickAdd();
+    } else if (e.key === 'Enter' && !e.shiftKey && !input.includes('\n')) {
+      e.preventDefault();
+      void submitQuickAdd();
+    }
   }
 
   async function handleCopyUrl(id: string, url: string) {
@@ -253,18 +289,19 @@ export function BoardDetail({
           </div>
         ) : (
           <form onSubmit={handleAdd} className="border-b border-[#EFF3E9] bg-[#FAFBF7] px-4 py-3 sm:px-6 sm:py-3.5">
-            <div className="flex gap-2">
-              <input
-                type="text"
+            <div className="flex items-end gap-2">
+              <textarea
+                rows={input.includes('\n') ? Math.min(5, input.split('\n').length) : 1}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="วางลิงก์, พิมพ์โน้ต หรือ [ ] เพิ่มงานใหม่..."
-                className="flex-1 rounded-xl border border-[#DDE4D4] bg-white px-3.5 py-2 text-sm text-[#1D261C] placeholder-[#7B8877] focus:border-[#4A6B41] focus:ring-2 focus:ring-[#EAF1E4] focus:outline-none"
+                onKeyDown={handleQuickAddKeyDown}
+                placeholder="วางลิงก์, พิมพ์โน้ตหลายบรรทัด หรือ [ ] เพิ่มงานใหม่..."
+                className="flex-1 resize-none rounded-xl border border-[#DDE4D4] bg-white px-3.5 py-2 text-sm leading-relaxed text-[#1D261C] placeholder-[#7B8877] focus:border-[#4A6B41] focus:ring-2 focus:ring-[#EAF1E4] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={saving || !input.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4A6B41] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#3B5733] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#4A6B41] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#3B5733] disabled:opacity-50"
               >
                 <Plus className="h-4 w-4" />
                 <span>เพิ่ม</span>
@@ -323,6 +360,12 @@ export function BoardDetail({
           ) : (
             sortedItems.map((item) => {
               const href = item.url ? safeUrl(item.url) : undefined;
+              const isInlineFile = item.type === 'file' && isInlineFileDataUrl(item.content);
+              const noteBody = isInlineFile ? undefined : splitNoteBody(item);
+              const isLongNote = Boolean(
+                noteBody && (noteBody.length > 320 || noteBody.split('\n').length > 6),
+              );
+              const isExpanded = expandedIds.has(item.id);
               const isEditing = editingId === item.id;
 
               if (isEditing) {
@@ -341,11 +384,11 @@ export function BoardDetail({
                       className="w-full rounded-xl border border-[#DDE4D4] bg-white px-3 py-2 text-sm font-medium text-[#1D261C] focus:border-[#4A6B41] focus:outline-none"
                     />
                     <textarea
-                      rows={2}
+                      rows={Math.min(8, Math.max(3, editContent.split('\n').length + 1))}
                       value={editContent}
                       onChange={(e) => setEditContent(e.target.value)}
                       placeholder="รายละเอียด / โน้ตเพิ่มเติม (ไม่บังคับ)"
-                      className="w-full resize-none rounded-xl border border-[#DDE4D4] bg-white px-3 py-2 text-xs text-[#1D261C] placeholder-[#7B8877] focus:border-[#4A6B41] focus:outline-none"
+                      className="w-full resize-y rounded-xl border border-[#DDE4D4] bg-white px-3 py-2 text-xs leading-relaxed text-[#1D261C] placeholder-[#7B8877] focus:border-[#4A6B41] focus:outline-none"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {activeTargetBoards.length >= 2 ? (
@@ -435,10 +478,59 @@ export function BoardDetail({
                     >
                       {item.title}
                     </div>
-                    {item.content && item.content !== item.title && (
-                      <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[#4F5D4D]">
-                        {item.content}
-                      </p>
+                    {noteBody && (
+                      <div className="mt-1.5">
+                        <p
+                          data-testid="board-item-content"
+                          className={`whitespace-pre-wrap break-words rounded-xl bg-[#FAFBF7] px-3 py-2 text-xs leading-relaxed text-[#3E4C3C] ${
+                            isLongNote && !isExpanded ? 'line-clamp-6' : ''
+                          }`}
+                        >
+                          {noteBody}
+                        </p>
+                        {isLongNote && (
+                          <button
+                            type="button"
+                            onClick={() => toggleExpanded(item.id)}
+                            className="mt-1 text-[11px] font-semibold text-[#4A6B41] hover:underline"
+                          >
+                            {isExpanded ? 'ย่อข้อความ' : 'ดูเพิ่มเติม'}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {isInlineFile && item.content && (
+                      <div className="mt-2">
+                        <button
+                          type="button"
+                          onClick={() => downloadDataUrl(item.content!, item.title)}
+                          aria-label={`ดาวน์โหลด ${item.title}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE4D4] bg-[#FAFBF7] px-3 py-1.5 text-xs font-semibold text-[#2D4527] transition hover:border-[#B6CCA5] hover:bg-[#EAF1E4]"
+                        >
+                          <Download className="h-3.5 w-3.5 text-[#4A6B41]" />
+                          <span>ดาวน์โหลดไฟล์</span>
+                        </button>
+                      </div>
+                    )}
+                    {item.type === 'note' && item.content && (
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyUrl(item.id, item.content!)}
+                        aria-label={`คัดลอกโน้ต ${item.title}`}
+                        className="mt-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[#6E7C6B] transition hover:bg-[#EAF1E4] hover:text-[#2D4527]"
+                      >
+                        {copiedId === item.id ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#4A6B41]" />
+                            <span className="text-[#4A6B41]">คัดลอกข้อความแล้ว</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            <span>คัดลอกข้อความ</span>
+                          </>
+                        )}
+                      </button>
                     )}
                     {href && (
                       <div className="mt-1.5 flex items-center gap-2">

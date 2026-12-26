@@ -194,4 +194,70 @@ describe('BoardDetail', () => {
       expect.objectContaining({ title: 'New Title', boardId: 'b-other' }),
     );
   });
+
+  it('preserves newlines in quick-add textarea and avoids repeating first line in note body', () => {
+    const items: Item[] = [
+      {
+        id: 'n1',
+        boardId: 'b-active',
+        type: 'note',
+        title: 'Header line',
+        content: 'Header line\nLine two\nLine three',
+        done: false,
+        position: 0,
+        createdAt: '2026-12-01T10:00:00Z',
+        updatedAt: '2026-12-01T10:00:00Z',
+      },
+    ];
+
+    const { getByPlaceholderText, getByTestId } = render(
+      <BoardDetail
+        board={activeBoard}
+        allBoards={[activeBoard]}
+        items={items}
+        onClose={vi.fn()}
+        onToggleTask={vi.fn()}
+        onDeleteItem={vi.fn()}
+        onQuickSave={vi.fn()}
+      />,
+    );
+
+    const quickAdd = getByPlaceholderText(/วางลิงก์/);
+    expect(quickAdd.tagName).toBe('TEXTAREA');
+
+    const body = getByTestId('board-item-content');
+    expect(body.textContent).toBe('Line two\nLine three');
+  });
+
+  it('shows download button instead of raw base64 for inline files', () => {
+    const items: Item[] = [
+      {
+        id: 'f1',
+        boardId: 'b-active',
+        type: 'file',
+        title: 'notes.zip',
+        content: 'data:application/zip;base64,UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==',
+        sizeBytes: 22,
+        done: false,
+        position: 0,
+        createdAt: '2026-12-01T10:00:00Z',
+        updatedAt: '2026-12-01T10:00:00Z',
+      },
+    ];
+
+    const { queryByTestId, getByRole } = render(
+      <BoardDetail
+        board={activeBoard}
+        allBoards={[activeBoard]}
+        items={items}
+        onClose={vi.fn()}
+        onToggleTask={vi.fn()}
+        onDeleteItem={vi.fn()}
+        onQuickSave={vi.fn()}
+      />,
+    );
+
+    expect(queryByTestId('board-item-content')).toBeNull();
+    expect(getByRole('button', { name: /ดาวน์โหลด notes\.zip/ })).toBeTruthy();
+  });
 });
